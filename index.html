@@ -58,10 +58,6 @@
       border-color: #2563eb;
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
     }
-    .active-line {
-      background-color: #dbeafe !important;
-      border-left: 3px solid #2563eb;
-    }
   </style>
 </head>
 <body class="p-3 md:p-6">
@@ -169,9 +165,7 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
           </div>
         </div>
 
-        <div id="rolesContainer" class="divide-y divide-slate-200 border border-slate-200 rounded bg-slate-50/60">
-          <!-- Dynamic character rows rendered here -->
-        </div>
+        <div id="rolesContainer" class="divide-y divide-slate-200 border border-slate-200 rounded bg-slate-50/60"></div>
       </section>
 
       <!-- Live Playback Monitor -->
@@ -207,16 +201,14 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
   </div>
 
   <script>
-    // --- State ---
     let availableVoices = [];
-    let characterSettings = {}; // { [name]: { voiceURI, rate, pitch } }
+    let characterSettings = {};
     let isPlaying = false;
     let cancelRequested = false;
     let pauseTimer = null;
     let mediaRecorder = null;
     let recordedChunks = [];
 
-    // --- DOM Elements ---
     const voiceStatusBadge = document.getElementById('voiceStatusBadge');
     const narratorVoiceSelect = document.getElementById('narratorVoiceSelect');
     const narratorRateInput = document.getElementById('narratorRate');
@@ -246,29 +238,23 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
     const playbackProgressText = document.getElementById('playbackProgressText');
     const liveCaption = document.getElementById('liveCaption');
 
-    // --- Sample Scripts ---
     const SAMPLES = [
       {
         intro: "You will hear a conversation between Peter and Linda about their family life and household chores. Listen carefully and decide whether the following statements are true or false. You will hear the conversation twice.",
-        script: `Peter: Hi, Linda! What do you usually do to help your parents at home?
-Linda: I usually do the laundry and wash the dishes after dinner. My younger brother takes out the rubbish.
-Peter: What about your parents?
-Linda: My mother does the cooking, and my father goes shopping for groceries every Sunday. How about your family?
-Peter: Well, my sister cleans the house, and I feed the dog and water the plants every morning.`
+        script: "Peter: Hi, Linda! What do you usually do to help your parents at home?\nLinda: I usually do the laundry and wash the dishes after dinner. My younger brother takes out the rubbish.\nPeter: What about your parents?\nLinda: My mother does the cooking, and my father goes shopping for groceries every Sunday. How about your family?\nPeter: Well, my sister cleans the house, and I feed the dog and water the plants every morning."
       },
       {
         intro: "Listen to a short talk about Thomas Edison and his famous inventions. Fill in each blank with no more than two words. You will hear the recording twice.",
-        script: `Narrator: Thomas Edison was one of the greatest inventors in history. Born in 1847 in Ohio, he showed curiosity about how things worked from a very young age. Throughout his life, Edison held more than one thousand patents, including the phonograph and the practical electric light bulb. He once famously said that genius is one percent inspiration and ninety-nine percent perspiration.`
+        script: "Narrator: Thomas Edison was one of the greatest inventors in history. Born in 1847 in Ohio, he showed curiosity about how things worked from a very young age. Throughout his life, Edison held more than one thousand patents, including the phonograph and the practical electric light bulb. He once famously said that genius is one percent inspiration and ninety-nine percent perspiration."
       }
     ];
     let sampleIndex = 0;
 
-    // --- Voice Loading ---
     function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
       const all = window.speechSynthesis.getVoices();
       if (!all.length) return;
 
-      // Prioritize English voices, keep others as fallback
       const enVoices = all.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
       const otherVoices = all.filter(v => !v.lang || !v.lang.toLowerCase().startsWith('en'));
       availableVoices = [...enVoices, ...otherVoices];
@@ -302,7 +288,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       if (prev && availableVoices.some(v => v.voiceURI === prev)) {
         narratorVoiceSelect.value = prev;
       } else {
-        // Prefer a clear British/US female narrator voice like Sonia/Libby/Google UK Female
         const preferred = availableVoices.find(v =>
           /sonia|libby|hazel|susan|google uk english female|jenny|aria|zira/i.test(v.name)
         ) || availableVoices[0];
@@ -310,14 +295,14 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       }
     }
 
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-    loadVoices();
-    setTimeout(loadVoices, 400);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      loadVoices();
+      setTimeout(loadVoices, 400);
+    }
 
-    // --- Parse Script & Character Detection ---
     function parseScriptLines(rawText) {
-      const lines = rawText.split(/?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       let lastSpeaker = 'Speaker 1';
 
@@ -385,7 +370,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
         const row = document.createElement('div');
         row.className = 'p-3 flex flex-wrap items-center gap-3 bg-white hover:bg-slate-50 transition';
 
-        // Speaker badge
         const nameDiv = document.createElement('div');
         nameDiv.className = 'w-36 flex items-center gap-2';
         nameDiv.innerHTML = `
@@ -396,7 +380,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
           </div>
         `;
 
-        // Voice selector
         const voiceSelect = document.createElement('select');
         voiceSelect.className = 'flex-1 min-w-[210px] win-input text-xs';
         availableVoices.forEach(v => {
@@ -410,7 +393,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
           characterSettings[speaker].voiceURI = voiceSelect.value;
         });
 
-        // Speed control
         const rateWrap = document.createElement('div');
         rateWrap.className = 'flex items-center gap-1 text-xs';
         rateWrap.innerHTML = `<span class="text-slate-500">Tốc độ:</span>`;
@@ -427,7 +409,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
         rateWrap.appendChild(rateInput);
         rateWrap.insertAdjacentHTML('beforeend', `<span class="text-slate-400">%</span>`);
 
-        // Pitch control
         const pitchWrap = document.createElement('div');
         pitchWrap.className = 'flex items-center gap-1 text-xs';
         pitchWrap.innerHTML = `<span class="text-slate-500">Cao độ:</span>`;
@@ -449,7 +430,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
         });
         pitchWrap.appendChild(pitchSelect);
 
-        // Preview voice button
         const testBtn = document.createElement('button');
         testBtn.type = 'button';
         testBtn.className = 'win-btn text-xs py-1 px-2.5';
@@ -469,7 +449,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       });
     }
 
-    // --- Speech Engine ---
     function speakUtterance(text, voiceURI, ratePercent = 0, pitch = 1.0) {
       return new Promise((resolve) => {
         if (cancelRequested || !text.trim()) {
@@ -484,7 +463,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
         } else {
           utter.lang = 'en-US';
         }
-        // Convert percentage (-50..+50) to SpeechSynthesis rate (0.5..1.5)
         const rate = Math.max(0.5, Math.min(2.0, 1 + (Number(ratePercent) || 0) / 100));
         utter.rate = rate;
         utter.pitch = pitch;
@@ -607,7 +585,7 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
 
     function stopPlayback(finishedNormally = false) {
       cancelRequested = true;
-      window.speechSynthesis.cancel();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       if (pauseTimer) {
         clearTimeout(pauseTimer);
         pauseTimer = null;
@@ -627,7 +605,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       }
     }
 
-    // --- Tab Audio Recording (Save Audio File) ---
     async function recordAndPlay() {
       try {
         downloadAudioLink.classList.add('hidden');
@@ -639,7 +616,7 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
         const audioTracks = stream.getAudioTracks();
         if (!audioTracks.length) {
           stream.getTracks().forEach(t => t.stop());
-          alert('Bạn chưa bật "Chia sẻ âm thanh tab" (Share tab audio) trong hộp thoại trình duyệt. Vui lòng thử lại và tích chọn chia sẻ âm thanh.');
+          alert('Bạn chưa bật "Chia sẻ âm thanh tab" (Share tab audio) trong hộp thoại trình duyệt.');
           return;
         }
 
@@ -667,7 +644,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       }
     }
 
-    // --- File Import (.txt & .docx) ---
     openFileBtn.addEventListener('click', () => fileInput.click());
 
     fileInput.addEventListener('change', async (e) => {
@@ -690,7 +666,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       fileInput.value = '';
     });
 
-    // --- Event Listeners ---
     sampleBtn.addEventListener('click', () => {
       const s = SAMPLES[sampleIndex % SAMPLES.length];
       sampleIndex++;
@@ -715,7 +690,6 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
     stopBtn.addEventListener('click', () => stopPlayback(false));
     recordTabBtn.addEventListener('click', recordAndPlay);
 
-    // Initial render
     parseAndRenderRoles();
   </script>
 </body>
