@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Listening Studio | Teacher Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f2f5;
+      color: #1e293b;
+    }
+    .win-card {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .win-btn {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #1e293b;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+    .win-btn:hover:not(:disabled) {
+      background-color: #e2e8f0;
+      border-color: #94a3b8;
+    }
+    .win-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .win-btn-primary {
+      background-color: #1e3a8a;
+      border-color: #1e3a8a;
+      color: #ffffff;
+    }
+    .win-btn-primary:hover:not(:disabled) {
+      background-color: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+    .win-input {
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 13px;
+      background-color: #ffffff;
+      outline: none;
+    }
+    .win-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    .active-line {
+      background-color: #dbeafe !important;
+      border-left: 3px solid #2563eb;
+    }
+  </style>
+</head>
+<body class="p-3 md:p-6">
+  <div class="max-w-5xl mx-auto bg-[#f8fafc] border border-slate-300 rounded-lg shadow-lg overflow-hidden">
+    <!-- Title Bar -->
+    <div class="bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-600">
+      <div class="flex items-center gap-2 font-medium">
+        <span class="text-blue-700 font-bold">🎙️</span>
+        <span>English Listening Studio | Teacher Edition V1.6 (Web)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="voiceStatusBadge" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Đang tải giọng đọc...</span>
+      </div>
+    </div>
+
+    <!-- Header & Stepper -->
+    <div class="px-6 pt-5 pb-3">
+      <h1 class="text-2xl md:text-[26px] font-extrabold tracking-tight text-[#1e3a5f]">
+        ENGLISH LISTENING STUDIO
+      </h1>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-semibold text-slate-600">
+        <span id="step1" class="text-blue-700">1. Dán hội thoại</span>
+        <span>→</span>
+        <span id="step2">2. Kiểm tra phân vai</span>
+        <span>→</span>
+        <span id="step3">3. Tạo & Nghe file</span>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="px-6 pb-6 space-y-5">
+      <!-- SECTION 1: Intro & Task -->
+      <section class="win-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">1. Lời giới thiệu và nhiệm vụ bài nghe</h2>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded cursor-pointer select-none">
+            <input type="checkbox" id="readIntroCheckbox" checked class="accent-blue-700 rounded" />
+            <span>Đọc lời giới thiệu trước bài nghe</span>
+          </label>
+        </div>
+
+        <textarea id="introText" rows="3" class="w-full win-input text-sm leading-relaxed" placeholder="Nhập lời dẫn đề thi tiếng Anh...">You will hear a conversation between Peter and Linda about their family life and household chores. Listen carefully and decide whether the following statements are true or false. You will hear the conversation twice.</textarea>
+
+        <p class="text-xs text-slate-500">Sửa lời giới thiệu theo chủ đề và nhiệm vụ của đề thi.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1 items-end">
+          <div class="md:col-span-5">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Giọng dẫn trung lập (Narrator)</label>
+            <select id="narratorVoiceSelect" class="w-full win-input"></select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tốc độ (%)</label>
+            <input type="number" id="narratorRate" value="-5" min="-50" max="50" step="5" class="w-full win-input" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nghỉ sau giới thiệu (s)</label>
+            <input type="number" id="pauseAfterIntro" value="5" min="0" max="30" step="1" class="w-full win-input" />
+          </div>
+          <div class="md:col-span-3 flex items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="playTwiceCheckbox" checked class="accent-blue-700" />
+              <span>Nghe 2 lần</span>
+            </label>
+            <input type="number" id="pauseBetweenPlays" value="3" min="1" max="20" class="w-14 win-input text-center" title="Nghỉ giữa 2 lần nghe (giây)" />
+            <span class="text-xs text-slate-500">s</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-700 pt-1">
+          <span class="font-semibold">Câu chuyển tiếp cố định (lần 2):</span>
+          <input type="text" id="transitionText" value="Please listen again." class="win-input text-xs w-56" />
+          <span class="text-slate-500">(cùng giọng dẫn)</span>
+        </div>
+      </section>
+
+      <!-- SECTION 2: Script -->
+      <section class="win-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">2. Kịch bản (mỗi lượt: Tên: lời thoại)</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="file" id="fileInput" accept=".txt,.docx" class="hidden" />
+            <button type="button" id="openFileBtn" class="win-btn">📂 Mở TXT / DOCX</button>
+            <button type="button" id="sampleBtn" class="win-btn">📝 Bài mẫu Edison</button>
+            <button type="button" id="clearScriptBtn" class="win-btn text-red-600">Xóa</button>
+          </div>
+        </div>
+
+        <textarea id="scriptText" rows="7" class="w-full win-input text-sm leading-relaxed font-normal" placeholder="Ví dụ:&#10;Peter: Hi, Linda! What do you usually do to help your parents at home?&#10;Linda: I usually do the laundry and wash the dishes after dinner.">Peter: Hi, Linda! What do you usually do to help your parents at home?
+Linda: I usually do the laundry and wash the dishes after dinner. My younger brother takes out the rubbish.
+Peter: What about your parents?
+Linda: My mother does the cooking, and my father goes shopping for groceries every Sunday. How about your family?
+Peter: Well, my sister cleans the house, and I feed the dog and water the plants every morning.</textarea>
+      </section>
+
+      <!-- SECTION 3: Role Assignment & Voices -->
+      <section class="win-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">3. Phân vai và giọng đọc</h2>
+          <div class="flex items-center gap-3 text-xs">
+            <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+              <span>Nghỉ giữa các lượt thoại (s):</span>
+              <input type="number" id="pauseBetweenLines" value="0.8" min="0" max="10" step="0.2" class="w-16 win-input text-center" />
+            </label>
+            <button type="button" id="refreshRolesBtn" class="win-btn text-xs py-1 px-2.5">🔄 Cập nhật nhân vật</button>
+          </div>
+        </div>
+
+        <div id="rolesContainer" class="divide-y divide-slate-200 border border-slate-200 rounded bg-slate-50/60">
+          <!-- Dynamic character rows rendered here -->
+        </div>
+      </section>
+
+      <!-- Live Playback Monitor -->
+      <div id="liveMonitor" class="hidden win-card p-3 bg-blue-50/70 border-blue-200">
+        <div class="flex items-center justify-between text-xs font-semibold text-blue-900 mb-1.5">
+          <span id="playbackStatusText">Đang phát bài nghe...</span>
+          <span id="playbackProgressText">0 / 0</span>
+        </div>
+        <div id="liveCaption" class="text-sm text-slate-800 bg-white border border-blue-200 rounded p-2.5 min-h-[44px]"></div>
+      </div>
+
+      <!-- Bottom Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" id="playAllBtn" class="win-btn win-btn-primary font-semibold px-4 py-2">
+            ▶ PHÁT BÀI NGHE HOÀN CHỈNH
+          </button>
+          <button type="button" id="stopBtn" disabled class="win-btn font-semibold px-3.5 py-2 text-red-700">
+            ⏹ Dừng
+          </button>
+          <button type="button" id="recordTabBtn" class="win-btn font-semibold px-3.5 py-2" title="Ghi âm trực tiếp âm thanh tab trình duyệt ra file WebM/WAV">
+            ⏺ TẠO & LƯU FILE ÂM THANH
+          </button>
+          <a id="downloadAudioLink" class="hidden win-btn bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 font-semibold px-3.5 py-2">
+            ⬇ Tải file vừa tạo
+          </a>
+        </div>
+        <div class="text-xs text-slate-500">
+          Mẹo: Chọn giọng <b>Google UK / US English</b> hoặc <b>Microsoft Natural</b> để phát âm chuẩn nhất.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- State ---
+    let availableVoices = [];
+    let characterSettings = {}; // { [name]: { voiceURI, rate, pitch } }
+    let isPlaying = false;
+    let cancelRequested = false;
+    let pauseTimer = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    // --- DOM Elements ---
+    const voiceStatusBadge = document.getElementById('voiceStatusBadge');
+    const narratorVoiceSelect = document.getElementById('narratorVoiceSelect');
+    const narratorRateInput = document.getElementById('narratorRate');
+    const readIntroCheckbox = document.getElementById('readIntroCheckbox');
+    const introTextInput = document.getElementById('introText');
+    const pauseAfterIntroInput = document.getElementById('pauseAfterIntro');
+    const playTwiceCheckbox = document.getElementById('playTwiceCheckbox');
+    const pauseBetweenPlaysInput = document.getElementById('pauseBetweenPlays');
+    const transitionTextInput = document.getElementById('transitionText');
+    const scriptTextArea = document.getElementById('scriptText');
+    const rolesContainer = document.getElementById('rolesContainer');
+    const pauseBetweenLinesInput = document.getElementById('pauseBetweenLines');
+
+    const openFileBtn = document.getElementById('openFileBtn');
+    const fileInput = document.getElementById('fileInput');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const clearScriptBtn = document.getElementById('clearScriptBtn');
+    const refreshRolesBtn = document.getElementById('refreshRolesBtn');
+
+    const playAllBtn = document.getElementById('playAllBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const recordTabBtn = document.getElementById('recordTabBtn');
+    const downloadAudioLink = document.getElementById('downloadAudioLink');
+
+    const liveMonitor = document.getElementById('liveMonitor');
+    const playbackStatusText = document.getElementById('playbackStatusText');
+    const playbackProgressText = document.getElementById('playbackProgressText');
+    const liveCaption = document.getElementById('liveCaption');
+
+    // --- Sample Scripts ---
+    const SAMPLES = [
+      {
+        intro: "You will hear a conversation between Peter and Linda about their family life and household chores. Listen carefully and decide whether the following statements are true or false. You will hear the conversation twice.",
+        script: `Peter: Hi, Linda! What do you usually do to help your parents at home?
+Linda: I usually do the laundry and wash the dishes after dinner. My younger brother takes out the rubbish.
+Peter: What about your parents?
+Linda: My mother does the cooking, and my father goes shopping for groceries every Sunday. How about your family?
+Peter: Well, my sister cleans the house, and I feed the dog and water the plants every morning.`
+      },
+      {
+        intro: "Listen to a short talk about Thomas Edison and his famous inventions. Fill in each blank with no more than two words. You will hear the recording twice.",
+        script: `Narrator: Thomas Edison was one of the greatest inventors in history. Born in 1847 in Ohio, he showed curiosity about how things worked from a very young age. Throughout his life, Edison held more than one thousand patents, including the phonograph and the practical electric light bulb. He once famously said that genius is one percent inspiration and ninety-nine percent perspiration.`
+      }
+    ];
+    let sampleIndex = 0;
+
+    // --- Voice Loading ---
+    function loadVoices() {
+      const all = window.speechSynthesis.getVoices();
+      if (!all.length) return;
+
+      // Prioritize English voices, keep others as fallback
+      const enVoices = all.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      const otherVoices = all.filter(v => !v.lang || !v.lang.toLowerCase().startsWith('en'));
+      availableVoices = [...enVoices, ...otherVoices];
+
+      voiceStatusBadge.textContent = `Sẵn sàng (${enVoices.length} giọng tiếng Anh)`;
+      voiceStatusBadge.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium';
+
+      populateNarratorSelect();
+      parseAndRenderRoles();
+    }
+
+    function formatVoiceLabel(v) {
+      const langTag = v.lang || '';
+      let region = langTag;
+      if (langTag.includes('GB') || langTag.includes('UK')) region = 'Anh - Anh';
+      else if (langTag.includes('US')) region = 'Anh - Mỹ';
+      else if (langTag.includes('AU')) region = 'Anh - Úc';
+      return `${v.name} (${region})`;
+    }
+
+    function populateNarratorSelect() {
+      const prev = narratorVoiceSelect.value;
+      narratorVoiceSelect.innerHTML = '';
+      availableVoices.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = formatVoiceLabel(v);
+        narratorVoiceSelect.appendChild(opt);
+      });
+
+      if (prev && availableVoices.some(v => v.voiceURI === prev)) {
+        narratorVoiceSelect.value = prev;
+      } else {
+        // Prefer a clear British/US female narrator voice like Sonia/Libby/Google UK Female
+        const preferred = availableVoices.find(v =>
+          /sonia|libby|hazel|susan|google uk english female|jenny|aria|zira/i.test(v.name)
+        ) || availableVoices[0];
+        if (preferred) narratorVoiceSelect.value = preferred.voiceURI;
+      }
+    }
+
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+    setTimeout(loadVoices, 400);
+
+    // --- Parse Script & Character Detection ---
+    function parseScriptLines(rawText) {
+      const lines = rawText.split(/?
+/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      let lastSpeaker = 'Speaker 1';
+
+      for (const line of lines) {
+        const match = line.match(/^([A-Za-zÀ-ỹ0-9 _.-]{1,25}):\s*(.+)$/);
+        if (match) {
+          lastSpeaker = match[1].trim();
+          parsed.push({ speaker: lastSpeaker, text: match[2].trim() });
+        } else {
+          parsed.push({ speaker: lastSpeaker, text: line });
+        }
+      }
+      return parsed;
+    }
+
+    function guessDefaultVoiceForName(name, index) {
+      if (!availableVoices.length) return '';
+      const lower = name.toLowerCase();
+      const isFemaleName = /(linda|mary|anna|sarah|lisa|emily|emma|sophia|kate|jane|lan|mai|hoa|linh|huong|girl|woman|mother|mom|sister)/i.test(lower);
+      const isMaleName = /(peter|john|tom|david|mike|michael|alex|paul|mark|nam|minh|hung|tuan|boy|man|father|dad|brother)/i.test(lower);
+
+      const enVoices = availableVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      const pool = enVoices.length ? enVoices : availableVoices;
+
+      if (isFemaleName) {
+        const fVoice = pool.find(v => /female|zira|hazel|susan|sonia|libby|jenny|aria|samantha|victoria/i.test(v.name));
+        if (fVoice) return fVoice.voiceURI;
+      }
+      if (isMaleName) {
+        const mVoice = pool.find(v => /male|david|mark|george|ryan|guy|daniel|alex|fred/i.test(v.name));
+        if (mVoice) return mVoice.voiceURI;
+      }
+      return pool[index % pool.length].voiceURI;
+    }
+
+    function parseAndRenderRoles() {
+      const lines = parseScriptLines(scriptTextArea.value);
+      const uniqueSpeakers = [];
+      const lineCounts = {};
+
+      lines.forEach(item => {
+        if (!lineCounts[item.speaker]) {
+          lineCounts[item.speaker] = 0;
+          uniqueSpeakers.push(item.speaker);
+        }
+        lineCounts[item.speaker]++;
+      });
+
+      if (!uniqueSpeakers.length) {
+        rolesContainer.innerHTML = '<div class="p-3 text-xs text-slate-500 italic">Chưa phát hiện nhân vật nào. Hãy nhập hội thoại theo dạng "Tên: lời thoại".</div>';
+        return;
+      }
+
+      rolesContainer.innerHTML = '';
+      uniqueSpeakers.forEach((speaker, idx) => {
+        if (!characterSettings[speaker]) {
+          characterSettings[speaker] = {
+            voiceURI: guessDefaultVoiceForName(speaker, idx),
+            rate: 0,
+            pitch: 1.0
+          };
+        }
+        const cfg = characterSettings[speaker];
+
+        const row = document.createElement('div');
+        row.className = 'p-3 flex flex-wrap items-center gap-3 bg-white hover:bg-slate-50 transition';
+
+        // Speaker badge
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'w-36 flex items-center gap-2';
+        nameDiv.innerHTML = `
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">${speaker.charAt(0).toUpperCase()}</span>
+          <div>
+            <div class="text-xs font-bold text-slate-800">${speaker}</div>
+            <div class="text-[11px] text-slate-500">${lineCounts[speaker]} lượt thoại</div>
+          </div>
+        `;
+
+        // Voice selector
+        const voiceSelect = document.createElement('select');
+        voiceSelect.className = 'flex-1 min-w-[210px] win-input text-xs';
+        availableVoices.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = formatVoiceLabel(v);
+          voiceSelect.appendChild(opt);
+        });
+        if (cfg.voiceURI) voiceSelect.value = cfg.voiceURI;
+        voiceSelect.addEventListener('change', () => {
+          characterSettings[speaker].voiceURI = voiceSelect.value;
+        });
+
+        // Speed control
+        const rateWrap = document.createElement('div');
+        rateWrap.className = 'flex items-center gap-1 text-xs';
+        rateWrap.innerHTML = `<span class="text-slate-500">Tốc độ:</span>`;
+        const rateInput = document.createElement('input');
+        rateInput.type = 'number';
+        rateInput.min = -50;
+        rateInput.max = 50;
+        rateInput.step = 5;
+        rateInput.value = cfg.rate;
+        rateInput.className = 'w-16 win-input text-xs text-center';
+        rateInput.addEventListener('change', () => {
+          characterSettings[speaker].rate = Number(rateInput.value) || 0;
+        });
+        rateWrap.appendChild(rateInput);
+        rateWrap.insertAdjacentHTML('beforeend', `<span class="text-slate-400">%</span>`);
+
+        // Pitch control
+        const pitchWrap = document.createElement('div');
+        pitchWrap.className = 'flex items-center gap-1 text-xs';
+        pitchWrap.innerHTML = `<span class="text-slate-500">Cao độ:</span>`;
+        const pitchSelect = document.createElement('select');
+        pitchSelect.className = 'win-input text-xs';
+        [
+          { label: 'Trầm (0.85)', val: 0.85 },
+          { label: 'Chuẩn (1.0)', val: 1.0 },
+          { label: 'Cao (1.15)', val: 1.15 }
+        ].forEach(p => {
+          const o = document.createElement('option');
+          o.value = p.val;
+          o.textContent = p.label;
+          pitchSelect.appendChild(o);
+        });
+        pitchSelect.value = cfg.pitch;
+        pitchSelect.addEventListener('change', () => {
+          characterSettings[speaker].pitch = Number(pitchSelect.value);
+        });
+        pitchWrap.appendChild(pitchSelect);
+
+        // Preview voice button
+        const testBtn = document.createElement('button');
+        testBtn.type = 'button';
+        testBtn.className = 'win-btn text-xs py-1 px-2.5';
+        testBtn.textContent = '🔊 Nghe thử';
+        testBtn.addEventListener('click', () => {
+          const sampleLine = lines.find(l => l.speaker === speaker)?.text || `Hello, I am ${speaker}.`;
+          window.speechSynthesis.cancel();
+          speakUtterance(sampleLine, characterSettings[speaker].voiceURI, characterSettings[speaker].rate, characterSettings[speaker].pitch);
+        });
+
+        row.appendChild(nameDiv);
+        row.appendChild(voiceSelect);
+        row.appendChild(rateWrap);
+        row.appendChild(pitchWrap);
+        row.appendChild(testBtn);
+        rolesContainer.appendChild(row);
+      });
+    }
+
+    // --- Speech Engine ---
+    function speakUtterance(text, voiceURI, ratePercent = 0, pitch = 1.0) {
+      return new Promise((resolve) => {
+        if (cancelRequested || !text.trim()) {
+          resolve();
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(text);
+        const voice = availableVoices.find(v => v.voiceURI === voiceURI);
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang;
+        } else {
+          utter.lang = 'en-US';
+        }
+        // Convert percentage (-50..+50) to SpeechSynthesis rate (0.5..1.5)
+        const rate = Math.max(0.5, Math.min(2.0, 1 + (Number(ratePercent) || 0) / 100));
+        utter.rate = rate;
+        utter.pitch = pitch;
+
+        utter.onend = () => resolve();
+        utter.onerror = () => resolve();
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    function waitSeconds(sec) {
+      return new Promise((resolve) => {
+        if (cancelRequested || sec <= 0) {
+          resolve();
+          return;
+        }
+        pauseTimer = setTimeout(() => {
+          pauseTimer = null;
+          resolve();
+        }, sec * 1000);
+      });
+    }
+
+    function buildPlaylist() {
+      const queue = [];
+      const narratorURI = narratorVoiceSelect.value;
+      const narratorRate = Number(narratorRateInput.value) || 0;
+      const pauseIntro = Math.max(0, Number(pauseAfterIntroInput.value) || 0);
+      const pauseLine = Math.max(0, Number(pauseBetweenLinesInput.value) || 0);
+      const playTwice = playTwiceCheckbox.checked;
+      const pauseBetween = Math.max(0, Number(pauseBetweenPlaysInput.value) || 0);
+      const transition = transitionTextInput.value.trim();
+
+      if (readIntroCheckbox.checked && introTextInput.value.trim()) {
+        queue.push({
+          type: 'speak',
+          label: 'Lời giới thiệu',
+          text: introTextInput.value.trim(),
+          voiceURI: narratorURI,
+          rate: narratorRate,
+          pitch: 1.0
+        });
+        if (pauseIntro > 0) {
+          queue.push({ type: 'pause', label: `Nghỉ sau giới thiệu (${pauseIntro}s)...`, seconds: pauseIntro });
+        }
+      }
+
+      const lines = parseScriptLines(scriptTextArea.value);
+      const totalPasses = playTwice ? 2 : 1;
+
+      for (let pass = 1; pass <= totalPasses; pass++) {
+        if (pass === 2) {
+          if (pauseBetween > 0) {
+            queue.push({ type: 'pause', label: `Nghỉ chuyển sang lần nghe 2 (${pauseBetween}s)...`, seconds: pauseBetween });
+          }
+          if (transition) {
+            queue.push({
+              type: 'speak',
+              label: 'Chuyển tiếp lần 2',
+              text: transition,
+              voiceURI: narratorURI,
+              rate: narratorRate,
+              pitch: 1.0
+            });
+            queue.push({ type: 'pause', label: 'Chuẩn bị lần nghe 2...', seconds: 1.5 });
+          }
+        }
+
+        lines.forEach((line, idx) => {
+          const cfg = characterSettings[line.speaker] || { voiceURI: narratorURI, rate: 0, pitch: 1.0 };
+          queue.push({
+            type: 'speak',
+            label: `Lần ${pass} • ${line.speaker}`,
+            text: line.text,
+            voiceURI: cfg.voiceURI,
+            rate: cfg.rate,
+            pitch: cfg.pitch
+          });
+          if (idx < lines.length - 1 && pauseLine > 0) {
+            queue.push({ type: 'pause', label: `Nghỉ chuyển lượt (${pauseLine}s)...`, seconds: pauseLine });
+          }
+        });
+      }
+
+      return queue;
+    }
+
+    async function runPlayback() {
+      if (isPlaying) return;
+      parseAndRenderRoles();
+      const playlist = buildPlaylist();
+      if (!playlist.length) {
+        alert('Vui lòng nhập lời giới thiệu hoặc kịch bản hội thoại trước khi phát.');
+        return;
+      }
+
+      isPlaying = true;
+      cancelRequested = false;
+      playAllBtn.disabled = true;
+      stopBtn.disabled = false;
+      liveMonitor.classList.remove('hidden');
+
+      for (let i = 0; i < playlist.length; i++) {
+        if (cancelRequested) break;
+        const step = playlist[i];
+        playbackProgressText.textContent = `Bước ${i + 1} / ${playlist.length}`;
+
+        if (step.type === 'speak') {
+          playbackStatusText.textContent = `🔊 Đang đọc: ${step.label}`;
+          liveCaption.textContent = step.text;
+          await speakUtterance(step.text, step.voiceURI, step.rate, step.pitch);
+        } else if (step.type === 'pause') {
+          playbackStatusText.textContent = `⏳ ${step.label}`;
+          await waitSeconds(step.seconds);
+        }
+      }
+
+      stopPlayback(true);
+    }
+
+    function stopPlayback(finishedNormally = false) {
+      cancelRequested = true;
+      window.speechSynthesis.cancel();
+      if (pauseTimer) {
+        clearTimeout(pauseTimer);
+        pauseTimer = null;
+      }
+      isPlaying = false;
+      playAllBtn.disabled = false;
+      stopBtn.disabled = true;
+
+      if (finishedNormally) {
+        playbackStatusText.textContent = '✅ Hoàn thành bài nghe!';
+      } else {
+        playbackStatusText.textContent = '⏹ Đã dừng phát.';
+      }
+
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+      }
+    }
+
+    // --- Tab Audio Recording (Save Audio File) ---
+    async function recordAndPlay() {
+      try {
+        downloadAudioLink.classList.add('hidden');
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: true
+        });
+
+        const audioTracks = stream.getAudioTracks();
+        if (!audioTracks.length) {
+          stream.getTracks().forEach(t => t.stop());
+          alert('Bạn chưa bật "Chia sẻ âm thanh tab" (Share tab audio) trong hộp thoại trình duyệt. Vui lòng thử lại và tích chọn chia sẻ âm thanh.');
+          return;
+        }
+
+        const audioOnlyStream = new MediaStream(audioTracks);
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(audioOnlyStream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+          const url = URL.createObjectURL(blob);
+          downloadAudioLink.href = url;
+          downloadAudioLink.download = `Listening_Test_${new Date().toISOString().slice(0, 10)}.webm`;
+          downloadAudioLink.classList.remove('hidden');
+        };
+
+        mediaRecorder.start();
+        await runPlayback();
+      } catch (err) {
+        console.warn('Ghi âm bị hủy hoặc không được hỗ trợ:', err);
+      }
+    }
+
+    // --- File Import (.txt & .docx) ---
+    openFileBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (ext === 'txt') {
+        const text = await file.text();
+        scriptTextArea.value = text;
+        parseAndRenderRoles();
+      } else if (ext === 'docx') {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        scriptTextArea.value = result.value;
+        parseAndRenderRoles();
+      } else {
+        alert('Vui lòng chọn tệp định dạng .txt hoặc .docx');
+      }
+      fileInput.value = '';
+    });
+
+    // --- Event Listeners ---
+    sampleBtn.addEventListener('click', () => {
+      const s = SAMPLES[sampleIndex % SAMPLES.length];
+      sampleIndex++;
+      introTextInput.value = s.intro;
+      scriptTextArea.value = s.script;
+      characterSettings = {};
+      parseAndRenderRoles();
+    });
+
+    clearScriptBtn.addEventListener('click', () => {
+      scriptTextArea.value = '';
+      characterSettings = {};
+      parseAndRenderRoles();
+    });
+
+    refreshRolesBtn.addEventListener('click', parseAndRenderRoles);
+    scriptTextArea.addEventListener('input', () => {
+      parseAndRenderRoles();
+    });
+
+    playAllBtn.addEventListener('click', runPlayback);
+    stopBtn.addEventListener('click', () => stopPlayback(false));
+    recordTabBtn.addEventListener('click', recordAndPlay);
+
+    // Initial render
+    parseAndRenderRoles();
+  </script>
+</body>
+</html>
