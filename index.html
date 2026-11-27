@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>English Listening Studio | Teacher Edition</title>
+  <title>English Listening Studio | Teacher Edition (Primary & Secondary)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
@@ -22,7 +22,7 @@
       background-color: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 4px;
-      padding: 6px 14px;
+      padding: 6px 12px;
       font-size: 13px;
       font-weight: 500;
       color: #1e293b;
@@ -66,7 +66,7 @@
     <div class="bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-600">
       <div class="flex items-center gap-2 font-medium">
         <span class="text-blue-700 font-bold">🎙️</span>
-        <span>English Listening Studio | Teacher Edition V1.6 (Web)</span>
+        <span>English Listening Studio | Teacher Edition V1.8 (Tiểu học & THCS)</span>
       </div>
       <div class="flex items-center gap-2">
         <span id="voiceStatusBadge" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Đang tải giọng đọc...</span>
@@ -74,16 +74,29 @@
     </div>
 
     <!-- Header & Stepper -->
-    <div class="px-6 pt-5 pb-3">
-      <h1 class="text-2xl md:text-[26px] font-extrabold tracking-tight text-[#1e3a5f]">
-        ENGLISH LISTENING STUDIO
-      </h1>
-      <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-semibold text-slate-600">
-        <span id="step1" class="text-blue-700">1. Dán hội thoại</span>
-        <span>→</span>
-        <span id="step2">2. Kiểm tra phân vai</span>
-        <span>→</span>
-        <span id="step3">3. Tạo & Nghe file</span>
+    <div class="px-6 pt-5 pb-3 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-2xl md:text-[26px] font-extrabold tracking-tight text-[#1e3a5f]">
+          ENGLISH LISTENING STUDIO
+        </h1>
+        <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-semibold text-slate-600">
+          <span class="text-blue-700">1. Dán hội thoại / Chọn mẫu</span>
+          <span>→</span>
+          <span>2. Chỉnh phân vai & độ tuổi</span>
+          <span>→</span>
+          <span>3. Tạo & Nghe file</span>
+        </div>
+      </div>
+
+      <!-- Quick Grade Preset Bar -->
+      <div class="flex flex-wrap items-center gap-1.5 bg-white border border-slate-300 rounded-md p-1.5 text-xs">
+        <span class="font-semibold text-slate-600 px-1.5">Cấu hình nhanh:</span>
+        <button type="button" id="presetPrimaryBtn" class="win-btn py-1 px-2.5 bg-sky-50 border-sky-300 text-sky-900 font-semibold" title="Tốc độ chậm rõ (-10%), giọng học sinh cao sáng (1.25), nghỉ giữa câu 1.2s">
+          🎒 Chuẩn Tiểu học
+        </button>
+        <button type="button" id="presetSecondaryBtn" class="win-btn py-1 px-2.5 bg-indigo-50 border-indigo-300 text-indigo-900 font-semibold" title="Tốc độ vừa phải (-5%), giọng thiếu niên (1.15), nghỉ giữa câu 0.8s">
+          🎓 Chuẩn THCS
+        </button>
       </div>
     </div>
 
@@ -93,28 +106,38 @@
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-slate-800">1. Lời giới thiệu và nhiệm vụ bài nghe</h2>
-          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded cursor-pointer select-none">
-            <input type="checkbox" id="readIntroCheckbox" checked class="accent-blue-700 rounded" />
-            <span>Đọc lời giới thiệu trước bài nghe</span>
-          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="introTemplateSelect" class="win-input text-xs bg-slate-50 max-w-[260px]" title="Chọn nhanh câu lệnh đề thi chuẩn">
+              <option value="">-- Chèn nhanh lời dẫn đề thi --</option>
+              <option value="Listen and tick True (T) or False (F). You will hear the recording twice.">[Tiểu học] Listen and tick True (T) or False (F)</option>
+              <option value="Listen and circle the correct answer A, B, or C. You will hear the conversation twice.">[Tiểu học] Listen and circle A, B, or C</option>
+              <option value="Listen and number the pictures from 1 to 4. You will hear the recording twice.">[Tiểu học] Listen and number (1 - 4)</option>
+              <option value="Listen and write one word in each blank. You will hear the recording twice.">[Tiểu học] Listen and write one word</option>
+              <option value="You will hear a conversation between two students. Listen carefully and decide whether the following statements are true or false. You will hear the conversation twice.">[THCS] True / False conversation</option>
+              <option value="Listen to the recording and fill in each blank with no more than two words. You will hear the recording twice.">[THCS] Gap-filling (no more than 2 words)</option>
+              <option value="Listen to a short talk and choose the best answer A, B, C, or D for each question. You will hear the talk twice.">[THCS] Multiple choice (A, B, C, D)</option>
+            </select>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded cursor-pointer select-none">
+              <input type="checkbox" id="readIntroCheckbox" checked class="accent-blue-700 rounded" />
+              <span>Đọc lời giới thiệu</span>
+            </label>
+          </div>
         </div>
 
-        <textarea id="introText" rows="3" class="w-full win-input text-sm leading-relaxed" placeholder="Nhập lời dẫn đề thi tiếng Anh...">You will hear a conversation between Peter and Linda about their family life and household chores. Listen carefully and decide whether the following statements are true or false. You will hear the conversation twice.</textarea>
-
-        <p class="text-xs text-slate-500">Sửa lời giới thiệu theo chủ đề và nhiệm vụ của đề thi.</p>
+        <textarea id="introText" rows="2" class="w-full win-input text-sm leading-relaxed" placeholder="Nhập lời dẫn đề thi tiếng Anh...">Listen and tick True (T) or False (F). You will hear the conversation twice.</textarea>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1 items-end">
           <div class="md:col-span-5">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Giọng dẫn trung lập (Narrator)</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Giọng dẫn trung lập (Narrator / Teacher)</label>
             <select id="narratorVoiceSelect" class="w-full win-input"></select>
           </div>
           <div class="md:col-span-2">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Tốc độ (%)</label>
-            <input type="number" id="narratorRate" value="-5" min="-50" max="50" step="5" class="w-full win-input" />
+            <input type="number" id="narratorRate" value="-8" min="-50" max="50" step="2" class="w-full win-input" />
           </div>
           <div class="md:col-span-2">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Nghỉ sau giới thiệu (s)</label>
-            <input type="number" id="pauseAfterIntro" value="5" min="0" max="30" step="1" class="w-full win-input" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nghỉ sau dẫn (s)</label>
+            <input type="number" id="pauseAfterIntro" value="4" min="0" max="30" step="1" class="w-full win-input" />
           </div>
           <div class="md:col-span-3 flex items-center gap-2">
             <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -128,40 +151,60 @@
 
         <div class="flex flex-wrap items-center gap-2 text-xs text-slate-700 pt-1">
           <span class="font-semibold">Câu chuyển tiếp cố định (lần 2):</span>
-          <input type="text" id="transitionText" value="Please listen again." class="win-input text-xs w-56" />
+          <input type="text" id="transitionText" value="Now, listen again." class="win-input text-xs w-56" />
           <span class="text-slate-500">(cùng giọng dẫn)</span>
         </div>
       </section>
 
-      <!-- SECTION 2: Script -->
+      <!-- SECTION 2: Script & Sample Library -->
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-slate-800">2. Kịch bản (mỗi lượt: Tên: lời thoại)</h2>
           <div class="flex flex-wrap items-center gap-2">
+            <select id="sampleLibrarySelect" class="win-input text-xs font-semibold bg-amber-50 border-amber-300 text-amber-950 max-w-[300px]">
+              <option value="">📚 Kho 10 bài mẫu Tiểu học & THCS...</option>
+              <optgroup label="--- TIỂU HỌC (Lớp 3 - 5) ---">
+                <option value="p1">1. [Tiểu học] Làm quen & Tuổi tác (Mai & Tony)</option>
+                <option value="p2">2. [Tiểu học] Đồ dùng học tập & Màu sắc (Nam & Lucy)</option>
+                <option value="p3">3. [Tiểu học] Gia đình & Nghề nghiệp (Linh & Ben)</option>
+                <option value="p4">4. [Tiểu học] Sở thích & Hoạt động giờ ra chơi (Minh & Mary)</option>
+                <option value="p5">5. [Tiểu học] Động vật ở sở thú (Lan & Alex)</option>
+              </optgroup>
+              <optgroup label="--- THCS (Lớp 6 - 9) ---">
+                <option value="s1">6. [THCS - Lớp 6] Ngôi trường mới & Môn học (Phong & Vy)</option>
+                <option value="s2">7. [THCS - Lớp 7] Thói quen lành mạnh & Thể thao (Nick & Mi)</option>
+                <option value="s3">8. [THCS - Lớp 8] Cuộc sống nông thôn & Thành thị (Hoa & Tom)</option>
+                <option value="s4">9. [THCS - Lớp 9] Bảo vệ môi trường & Sống xanh (Lan & David)</option>
+                <option value="s5">10. [THCS - Độc thoại] Tiểu sử Thomas Edison (Narrator)</option>
+              </optgroup>
+            </select>
             <input type="file" id="fileInput" accept=".txt,.docx" class="hidden" />
             <button type="button" id="openFileBtn" class="win-btn">📂 Mở TXT / DOCX</button>
-            <button type="button" id="sampleBtn" class="win-btn">📝 Bài mẫu Edison</button>
             <button type="button" id="clearScriptBtn" class="win-btn text-red-600">Xóa</button>
           </div>
         </div>
 
-        <textarea id="scriptText" rows="7" class="w-full win-input text-sm leading-relaxed font-normal" placeholder="Ví dụ:&#10;Peter: Hi, Linda! What do you usually do to help your parents at home?&#10;Linda: I usually do the laundry and wash the dishes after dinner.">Peter: Hi, Linda! What do you usually do to help your parents at home?
-Linda: I usually do the laundry and wash the dishes after dinner. My younger brother takes out the rubbish.
-Peter: What about your parents?
-Linda: My mother does the cooking, and my father goes shopping for groceries every Sunday. How about your family?
-Peter: Well, my sister cleans the house, and I feed the dog and water the plants every morning.</textarea>
+        <textarea id="scriptText" rows="7" class="w-full win-input text-sm leading-relaxed font-normal" placeholder="Ví dụ:&#10;Mai: Hello! I'm Mai. What's your name?&#10;Tony: Hi, Mai! My name is Tony. Nice to meet you.">Mai: Hello! I'm Mai. What's your name?
+Tony: Hi, Mai! My name is Tony. How old are you?
+Mai: I'm nine years old. What about you?
+Tony: I'm nine, too. Look! That is my new school bag.
+Mai: Oh, it's very nice! What colour is it?
+Tony: It's blue and white.</textarea>
       </section>
 
       <!-- SECTION 3: Role Assignment & Voices -->
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-slate-800">3. Phân vai và giọng đọc</h2>
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">3. Phân vai, độ tuổi & giọng đọc</h2>
+            <p class="text-[11px] text-slate-500">Chọn kiểu vai (Trẻ em / Thiếu niên / Người lớn) để tự động tinh chỉnh cao độ và tốc độ phù hợp.</p>
+          </div>
           <div class="flex items-center gap-3 text-xs">
             <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-              <span>Nghỉ giữa các lượt thoại (s):</span>
-              <input type="number" id="pauseBetweenLines" value="0.8" min="0" max="10" step="0.2" class="w-16 win-input text-center" />
+              <span>Nghỉ giữa các lượt (s):</span>
+              <input type="number" id="pauseBetweenLines" value="1.0" min="0" max="10" step="0.2" class="w-16 win-input text-center" />
             </label>
-            <button type="button" id="refreshRolesBtn" class="win-btn text-xs py-1 px-2.5">🔄 Cập nhật nhân vật</button>
+            <button type="button" id="refreshRolesBtn" class="win-btn text-xs py-1 px-2.5">🔄 Cập nhật vai</button>
           </div>
         </div>
 
@@ -186,7 +229,7 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
           <button type="button" id="stopBtn" disabled class="win-btn font-semibold px-3.5 py-2 text-red-700">
             ⏹ Dừng
           </button>
-          <button type="button" id="recordTabBtn" class="win-btn font-semibold px-3.5 py-2" title="Ghi âm trực tiếp âm thanh tab trình duyệt ra file WebM/WAV">
+          <button type="button" id="recordTabBtn" class="win-btn font-semibold px-3.5 py-2" title="Ghi âm trực tiếp âm thanh tab trình duyệt ra file âm thanh">
             ⏺ TẠO & LƯU FILE ÂM THANH
           </button>
           <a id="downloadAudioLink" class="hidden win-btn bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 font-semibold px-3.5 py-2">
@@ -194,7 +237,7 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
           </a>
         </div>
         <div class="text-xs text-slate-500">
-          Mẹo: Chọn giọng <b>Google UK / US English</b> hoặc <b>Microsoft Natural</b> để phát âm chuẩn nhất.
+          Mẹo: Mở trên <b>Microsoft Edge</b> để có nhiều giọng <i>Natural</i> tự nhiên nhất cho học sinh.
         </div>
       </div>
     </div>
@@ -213,18 +256,21 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
     const narratorVoiceSelect = document.getElementById('narratorVoiceSelect');
     const narratorRateInput = document.getElementById('narratorRate');
     const readIntroCheckbox = document.getElementById('readIntroCheckbox');
+    const introTemplateSelect = document.getElementById('introTemplateSelect');
     const introTextInput = document.getElementById('introText');
     const pauseAfterIntroInput = document.getElementById('pauseAfterIntro');
     const playTwiceCheckbox = document.getElementById('playTwiceCheckbox');
     const pauseBetweenPlaysInput = document.getElementById('pauseBetweenPlays');
     const transitionTextInput = document.getElementById('transitionText');
     const scriptTextArea = document.getElementById('scriptText');
+    const sampleLibrarySelect = document.getElementById('sampleLibrarySelect');
     const rolesContainer = document.getElementById('rolesContainer');
     const pauseBetweenLinesInput = document.getElementById('pauseBetweenLines');
 
+    const presetPrimaryBtn = document.getElementById('presetPrimaryBtn');
+    const presetSecondaryBtn = document.getElementById('presetSecondaryBtn');
     const openFileBtn = document.getElementById('openFileBtn');
     const fileInput = document.getElementById('fileInput');
-    const sampleBtn = document.getElementById('sampleBtn');
     const clearScriptBtn = document.getElementById('clearScriptBtn');
     const refreshRolesBtn = document.getElementById('refreshRolesBtn');
 
@@ -238,18 +284,71 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
     const playbackProgressText = document.getElementById('playbackProgressText');
     const liveCaption = document.getElementById('liveCaption');
 
-    const SAMPLES = [
-      {
-        intro: "You will hear a conversation between Peter and Linda about their family life and household chores. Listen carefully and decide whether the following statements are true or false. You will hear the conversation twice.",
-        script: "Peter: Hi, Linda! What do you usually do to help your parents at home?\nLinda: I usually do the laundry and wash the dishes after dinner. My younger brother takes out the rubbish.\nPeter: What about your parents?\nLinda: My mother does the cooking, and my father goes shopping for groceries every Sunday. How about your family?\nPeter: Well, my sister cleans the house, and I feed the dog and water the plants every morning."
+    // --- 10 Sample Scripts for Primary & Secondary ---
+    const SAMPLE_LIBRARY = {
+      p1: {
+        level: 'primary',
+        intro: "Listen and tick True or False. You will hear the conversation twice.",
+        transition: "Now, listen again.",
+        script: "Mai: Hello! I'm Mai. What's your name?\nTony: Hi, Mai! My name is Tony. How old are you?\nMai: I'm nine years old. What about you?\nTony: I'm nine, too. Look! That is my new school bag.\nMai: Oh, it's very nice! What colour is it?\nTony: It's blue and white."
       },
-      {
+      p2: {
+        level: 'primary',
+        intro: "Listen and circle the correct answer A, B, or C. You will hear the conversation twice.",
+        transition: "Now, listen again.",
+        script: "Nam: Hi, Lucy! Do you have any pens in your pencil case?\nLucy: Yes, I do. I have two blue pens and one red pencil.\nNam: What about a ruler?\nLucy: No, I don't have a ruler, but I have a green rubber.\nNam: Here is my yellow ruler. Let's draw a picture together!\nLucy: Great! Thank you, Nam."
+      },
+      p3: {
+        level: 'primary',
+        intro: "Listen and write one word in each blank. You will hear the conversation twice.",
+        transition: "Now, listen again.",
+        script: "Ben: Who's that in the photo, Linh?\nLinh: That's my father. He's forty years old.\nBen: What does he do?\nLinh: He's a doctor. He works in a big hospital in the city.\nBen: And who is the woman next to him?\nLinh: That's my mother. She's a teacher at a primary school."
+      },
+      p4: {
+        level: 'primary',
+        intro: "Listen and number the activities from 1 to 4. You will hear the conversation twice.",
+        transition: "Now, listen again.",
+        script: "Mary: It's break time! What do you like doing at break time, Minh?\nMinh: I like playing football with my friends in the schoolyard. What about you, Mary?\nMary: I don't like football. I like skipping rope with Linda.\nMinh: Does Peter like skipping rope, too?\nMary: No, he doesn't. He likes playing chess in the classroom."
+      },
+      p5: {
+        level: 'primary',
+        intro: "Listen carefully and tick True or False. You will hear the conversation twice.",
+        transition: "Now, listen again.",
+        script: "Alex: Let's go to the zoo this Sunday, Lan!\nLan: Good idea! What animals do you want to see, Alex?\nAlex: I want to see the elephants because they are big and friendly.\nLan: I like monkeys. They can swing from tree to tree very fast.\nAlex: Look over there! There are two tigers near the lake.\nLan: Wow, they look so strong!"
+      },
+      s1: {
+        level: 'secondary',
+        intro: "You will hear a conversation between Phong and Vy about their new secondary school. Listen carefully and decide whether the following statements are true or false. You will hear the conversation twice.",
+        transition: "Please listen again.",
+        script: "Vy: Hi, Phong! How is your first week at Dream Secondary School?\nPhong: Hi, Vy! It's great. I really love our new uniform and the big library.\nVy: What subjects do you have today?\nPhong: Today is Tuesday, so I have English, Maths, and Science. English is my favourite subject.\nVy: Me too! Our English teacher is very kind, and we often play language games in class.\nPhong: Would you like to join the English club with me this Friday afternoon?\nVy: Yes, I'd love to!"
+      },
+      s2: {
+        level: 'secondary',
+        intro: "Listen to the conversation between Nick and Mi about healthy habits. Fill in each blank with no more than two words. You will hear the conversation twice.",
+        transition: "Please listen again.",
+        script: "Nick: You look very fit and active, Mi! What do you do to stay healthy?\nMi: Well, I go jogging every morning for thirty minutes, and I eat a lot of fresh vegetables.\nNick: Do you eat fast food or drink soft drinks?\nMi: Rarely. Fast food has too much fat and sugar. Instead, I drink two litres of water a day.\nNick: That's a great habit. I spend too much time playing video games at night.\nMi: You should go to bed before ten o'clock and do some outdoor sports with me!"
+      },
+      s3: {
+        level: 'secondary',
+        intro: "Listen to a conversation between Hoa and Tom comparing life in the countryside and life in the city. Choose the best answer A, B, or C. You will hear the conversation twice.",
+        transition: "Please listen again.",
+        script: "Tom: Where did you spend your summer holiday, Hoa?\nHoa: I visited my grandparents in a small village in Can Tho. It was so peaceful.\nTom: What do you like most about the countryside?\nHoa: The air is fresh, and people are friendly and helpful. We also picked fresh fruit in the garden.\nTom: Sounds wonderful! In the city, the streets are always crowded and noisy during rush hour.\nHoa: True, though the city has better hospitals, cinemas, and shopping malls."
+      },
+      s4: {
+        level: 'secondary',
+        intro: "You will hear a discussion between Lan and David about protecting the environment at school. Listen and decide if the statements are true or false. You will hear the conversation twice.",
+        transition: "Please listen again.",
+        script: "David: Our school is starting a Green Week campaign next Monday. What should our class do, Lan?\nLan: I think we should put recycling bins in every classroom for paper and plastic bottles.\nDavid: Good idea! We can also encourage students to bring reusable water bottles instead of single-use plastic ones.\nLan: What about planting more trees around the schoolyard?\nDavid: Let's ask our form teacher for permission. If everyone works together, our school will be much cleaner and greener."
+      },
+      s5: {
+        level: 'secondary',
         intro: "Listen to a short talk about Thomas Edison and his famous inventions. Fill in each blank with no more than two words. You will hear the recording twice.",
+        transition: "Please listen again.",
         script: "Narrator: Thomas Edison was one of the greatest inventors in history. Born in 1847 in Ohio, he showed curiosity about how things worked from a very young age. Throughout his life, Edison held more than one thousand patents, including the phonograph and the practical electric light bulb. He once famously said that genius is one percent inspiration and ninety-nine percent perspiration."
       }
-    ];
-    let sampleIndex = 0;
+    };
 
+    // --- Voice Loading ---
     function loadVoices() {
       if (!('speechSynthesis' in window)) return;
       const all = window.speechSynthesis.getVoices();
@@ -301,10 +400,11 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       setTimeout(loadVoices, 400);
     }
 
+    // --- Parse Script & Character Detection ---
     function parseScriptLines(rawText) {
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
-      let lastSpeaker = 'Speaker 1';
+      let lastSpeaker = 'Student 1';
 
       for (const line of lines) {
         const match = line.match(/^([A-Za-zÀ-ỹ0-9 _.-]{1,25}):\s*(.+)$/);
@@ -318,21 +418,30 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       return parsed;
     }
 
+    function guessRolePreset(name) {
+      const lower = name.toLowerCase();
+      if (/(narrator|teacher|mr|mrs|ms|miss|father|dad|mother|mom|doctor|adult)/i.test(lower)) {
+        return { roleType: 'adult', rate: -5, pitch: 1.0 };
+      }
+      // Default to student/kid/teen voice for primary & secondary dialogues
+      return { roleType: 'kid', rate: -8, pitch: 1.22 };
+    }
+
     function guessDefaultVoiceForName(name, index) {
       if (!availableVoices.length) return '';
       const lower = name.toLowerCase();
-      const isFemaleName = /(linda|mary|anna|sarah|lisa|emily|emma|sophia|kate|jane|lan|mai|hoa|linh|huong|girl|woman|mother|mom|sister)/i.test(lower);
-      const isMaleName = /(peter|john|tom|david|mike|michael|alex|paul|mark|nam|minh|hung|tuan|boy|man|father|dad|brother)/i.test(lower);
+      const isFemaleName = /(linda|mary|anna|sarah|lisa|emily|emma|sophia|kate|jane|lucy|vy|mi|lan|mai|hoa|linh|huong|girl|woman|mother|mom|sister|ms|miss|mrs)/i.test(lower);
+      const isMaleName = /(peter|john|tom|david|mike|michael|alex|paul|mark|tony|ben|nick|phong|nam|minh|hung|tuan|boy|man|father|dad|brother|mr)/i.test(lower);
 
       const enVoices = availableVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
       const pool = enVoices.length ? enVoices : availableVoices;
 
       if (isFemaleName) {
-        const fVoice = pool.find(v => /female|zira|hazel|susan|sonia|libby|jenny|aria|samantha|victoria/i.test(v.name));
+        const fVoice = pool.find(v => /female|zira|hazel|susan|sonia|libby|jenny|aria|samantha|victoria|maisie|ana/i.test(v.name));
         if (fVoice) return fVoice.voiceURI;
       }
       if (isMaleName) {
-        const mVoice = pool.find(v => /male|david|mark|george|ryan|guy|daniel|alex|fred/i.test(v.name));
+        const mVoice = pool.find(v => /male|david|mark|george|ryan|guy|daniel|alex|fred|christopher/i.test(v.name));
         if (mVoice) return mVoice.voiceURI;
       }
       return pool[index % pool.length].voiceURI;
@@ -359,29 +468,48 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       rolesContainer.innerHTML = '';
       uniqueSpeakers.forEach((speaker, idx) => {
         if (!characterSettings[speaker]) {
+          const preset = guessRolePreset(speaker);
           characterSettings[speaker] = {
             voiceURI: guessDefaultVoiceForName(speaker, idx),
-            rate: 0,
-            pitch: 1.0
+            roleType: preset.roleType,
+            rate: preset.rate,
+            pitch: preset.pitch
           };
         }
         const cfg = characterSettings[speaker];
 
         const row = document.createElement('div');
-        row.className = 'p-3 flex flex-wrap items-center gap-3 bg-white hover:bg-slate-50 transition';
+        row.className = 'p-3 flex flex-wrap items-center gap-2.5 bg-white hover:bg-slate-50 transition';
 
+        // Name badge
         const nameDiv = document.createElement('div');
-        nameDiv.className = 'w-36 flex items-center gap-2';
+        nameDiv.className = 'w-32 flex items-center gap-2';
         nameDiv.innerHTML = `
           <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">${speaker.charAt(0).toUpperCase()}</span>
           <div>
-            <div class="text-xs font-bold text-slate-800">${speaker}</div>
-            <div class="text-[11px] text-slate-500">${lineCounts[speaker]} lượt thoại</div>
+            <div class="text-xs font-bold text-slate-800 truncate max-w-[90px]" title="${speaker}">${speaker}</div>
+            <div class="text-[11px] text-slate-500">${lineCounts[speaker]} lượt</div>
           </div>
         `;
 
+        // Age / Persona selector
+        const roleTypeSelect = document.createElement('select');
+        roleTypeSelect.className = 'win-input text-xs bg-sky-50/70 border-sky-200 font-medium';
+        [
+          { label: '🧒 Trẻ em (Tiểu học)', val: 'kid' },
+          { label: '🧑 Thiếu niên (THCS)', val: 'teen' },
+          { label: '👩 Người lớn / GV', val: 'adult' }
+        ].forEach(rt => {
+          const o = document.createElement('option');
+          o.value = rt.val;
+          o.textContent = rt.label;
+          roleTypeSelect.appendChild(o);
+        });
+        roleTypeSelect.value = cfg.roleType || 'kid';
+
+        // Voice selector
         const voiceSelect = document.createElement('select');
-        voiceSelect.className = 'flex-1 min-w-[210px] win-input text-xs';
+        voiceSelect.className = 'flex-1 min-w-[190px] win-input text-xs';
         availableVoices.forEach(v => {
           const opt = document.createElement('option');
           opt.value = v.voiceURI;
@@ -393,6 +521,7 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
           characterSettings[speaker].voiceURI = voiceSelect.value;
         });
 
+        // Speed control
         const rateWrap = document.createElement('div');
         rateWrap.className = 'flex items-center gap-1 text-xs';
         rateWrap.innerHTML = `<span class="text-slate-500">Tốc độ:</span>`;
@@ -400,15 +529,16 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
         rateInput.type = 'number';
         rateInput.min = -50;
         rateInput.max = 50;
-        rateInput.step = 5;
+        rateInput.step = 2;
         rateInput.value = cfg.rate;
-        rateInput.className = 'w-16 win-input text-xs text-center';
+        rateInput.className = 'w-14 win-input text-xs text-center';
         rateInput.addEventListener('change', () => {
           characterSettings[speaker].rate = Number(rateInput.value) || 0;
         });
         rateWrap.appendChild(rateInput);
         rateWrap.insertAdjacentHTML('beforeend', `<span class="text-slate-400">%</span>`);
 
+        // Pitch control
         const pitchWrap = document.createElement('div');
         pitchWrap.className = 'flex items-center gap-1 text-xs';
         pitchWrap.innerHTML = `<span class="text-slate-500">Cao độ:</span>`;
@@ -417,7 +547,9 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
         [
           { label: 'Trầm (0.85)', val: 0.85 },
           { label: 'Chuẩn (1.0)', val: 1.0 },
-          { label: 'Cao (1.15)', val: 1.15 }
+          { label: 'Thiếu niên (1.15)', val: 1.15 },
+          { label: 'Trẻ em (1.25)', val: 1.25 },
+          { label: 'Bé nhỏ (1.35)', val: 1.35 }
         ].forEach(p => {
           const o = document.createElement('option');
           o.value = p.val;
@@ -430,17 +562,37 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
         });
         pitchWrap.appendChild(pitchSelect);
 
+        // Sync roleType changes to rate & pitch
+        roleTypeSelect.addEventListener('change', () => {
+          const val = roleTypeSelect.value;
+          characterSettings[speaker].roleType = val;
+          if (val === 'kid') {
+            characterSettings[speaker].pitch = 1.25;
+            characterSettings[speaker].rate = -8;
+          } else if (val === 'teen') {
+            characterSettings[speaker].pitch = 1.15;
+            characterSettings[speaker].rate = -4;
+          } else {
+            characterSettings[speaker].pitch = 1.0;
+            characterSettings[speaker].rate = -5;
+          }
+          pitchSelect.value = characterSettings[speaker].pitch;
+          rateInput.value = characterSettings[speaker].rate;
+        });
+
+        // Preview button
         const testBtn = document.createElement('button');
         testBtn.type = 'button';
         testBtn.className = 'win-btn text-xs py-1 px-2.5';
         testBtn.textContent = '🔊 Nghe thử';
         testBtn.addEventListener('click', () => {
-          const sampleLine = lines.find(l => l.speaker === speaker)?.text || `Hello, I am ${speaker}.`;
+          const sampleLine = lines.find(l => l.speaker === speaker)?.text || `Hello! My name is ${speaker}.`;
           window.speechSynthesis.cancel();
           speakUtterance(sampleLine, characterSettings[speaker].voiceURI, characterSettings[speaker].rate, characterSettings[speaker].pitch);
         });
 
         row.appendChild(nameDiv);
+        row.appendChild(roleTypeSelect);
         row.appendChild(voiceSelect);
         row.appendChild(rateWrap);
         row.appendChild(pitchWrap);
@@ -449,6 +601,38 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       });
     }
 
+    // --- Quick Presets for Primary & Secondary ---
+    function applyGradePreset(level) {
+      if (level === 'primary') {
+        narratorRateInput.value = -10;
+        pauseAfterIntroInput.value = 5;
+        pauseBetweenLinesInput.value = 1.2;
+        transitionTextInput.value = "Now, listen again.";
+        Object.keys(characterSettings).forEach(sp => {
+          const isAdult = /(narrator|teacher|mr|mrs|ms|miss|father|dad|mother|mom)/i.test(sp);
+          characterSettings[sp].roleType = isAdult ? 'adult' : 'kid';
+          characterSettings[sp].rate = -10;
+          characterSettings[sp].pitch = isAdult ? 1.0 : 1.25;
+        });
+      } else {
+        narratorRateInput.value = -5;
+        pauseAfterIntroInput.value = 4;
+        pauseBetweenLinesInput.value = 0.8;
+        transitionTextInput.value = "Please listen again.";
+        Object.keys(characterSettings).forEach(sp => {
+          const isAdult = /(narrator|teacher|mr|mrs|ms|miss|father|dad|mother|mom)/i.test(sp);
+          characterSettings[sp].roleType = isAdult ? 'adult' : 'teen';
+          characterSettings[sp].rate = -4;
+          characterSettings[sp].pitch = isAdult ? 1.0 : 1.15;
+        });
+      }
+      parseAndRenderRoles();
+    }
+
+    presetPrimaryBtn.addEventListener('click', () => applyGradePreset('primary'));
+    presetSecondaryBtn.addEventListener('click', () => applyGradePreset('secondary'));
+
+    // --- Speech Engine ---
     function speakUtterance(text, voiceURI, ratePercent = 0, pitch = 1.0) {
       return new Promise((resolve) => {
         if (cancelRequested || !text.trim()) {
@@ -644,6 +828,26 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       }
     }
 
+    // --- Event Listeners ---
+    introTemplateSelect.addEventListener('change', () => {
+      if (introTemplateSelect.value) {
+        introTextInput.value = introTemplateSelect.value;
+      }
+    });
+
+    sampleLibrarySelect.addEventListener('change', () => {
+      const key = sampleLibrarySelect.value;
+      const sample = SAMPLE_LIBRARY[key];
+      if (!sample) return;
+
+      introTextInput.value = sample.intro;
+      transitionTextInput.value = sample.transition;
+      scriptTextArea.value = sample.script;
+      characterSettings = {};
+      parseAndRenderRoles();
+      applyGradePreset(sample.level);
+    });
+
     openFileBtn.addEventListener('click', () => fileInput.click());
 
     fileInput.addEventListener('change', async (e) => {
@@ -654,25 +858,18 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
       if (ext === 'txt') {
         const text = await file.text();
         scriptTextArea.value = text;
+        characterSettings = {};
         parseAndRenderRoles();
       } else if (ext === 'docx') {
         const arrayBuffer = await file.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer });
         scriptTextArea.value = result.value;
+        characterSettings = {};
         parseAndRenderRoles();
       } else {
         alert('Vui lòng chọn tệp định dạng .txt hoặc .docx');
       }
       fileInput.value = '';
-    });
-
-    sampleBtn.addEventListener('click', () => {
-      const s = SAMPLES[sampleIndex % SAMPLES.length];
-      sampleIndex++;
-      introTextInput.value = s.intro;
-      scriptTextArea.value = s.script;
-      characterSettings = {};
-      parseAndRenderRoles();
     });
 
     clearScriptBtn.addEventListener('click', () => {
@@ -690,6 +887,7 @@ Peter: Well, my sister cleans the house, and I feed the dog and water the plants
     stopBtn.addEventListener('click', () => stopPlayback(false));
     recordTabBtn.addEventListener('click', recordAndPlay);
 
+    // Initial render
     parseAndRenderRoles();
   </script>
 </body>
