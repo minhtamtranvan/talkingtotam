@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>English Listening Studio | Teacher Edition V1.9 (WAV Export)</title>
+  <title>English Listening Studio | Teacher Edition V2.1 (Studio + Audio Cutter/Joiner)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
@@ -58,6 +58,18 @@
       border-color: #2563eb;
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
     }
+    .line-slot-active {
+      background-color: #eff6ff !important;
+      border-left: 4px solid #2563eb;
+    }
+    canvas.waveform-canvas {
+      display: block;
+      width: 100%;
+      height: 110px;
+      cursor: crosshair;
+      border-radius: 4px;
+      background: #0f172a;
+    }
   </style>
 </head>
 <body class="p-3 md:p-6">
@@ -66,30 +78,31 @@
     <div class="bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-600">
       <div class="flex items-center gap-2 font-medium">
         <span class="text-blue-700 font-bold">🎙️</span>
-        <span>English Listening Studio | Teacher Edition V1.9 (Xuất file WAV chuẩn)</span>
+        <span>English Listening Studio | Teacher Edition V2.1 (Tạo bài nghe & Cắt dán âm thanh)</span>
       </div>
       <div class="flex items-center gap-2">
         <span id="voiceStatusBadge" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Đang tải giọng đọc...</span>
       </div>
     </div>
 
-    <!-- Header & Stepper -->
+    <!-- Header & Workspace Mode Switcher -->
     <div class="px-6 pt-5 pb-3 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 class="text-2xl md:text-[26px] font-extrabold tracking-tight text-[#1e3a5f]">
           ENGLISH LISTENING STUDIO
         </h1>
-        <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-semibold text-slate-600">
-          <span class="text-blue-700">1. Dán hội thoại / Chọn mẫu</span>
-          <span>→</span>
-          <span>2. Chỉnh phân vai & độ tuổi</span>
-          <span>→</span>
-          <span>3. Tạo & Xuất file WAV</span>
+        <div class="flex flex-wrap items-center gap-2 mt-2">
+          <button type="button" id="modeStudioBtn" class="px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#1e3a8a] text-white shadow-sm">
+            🎙️ 1. Tạo bài nghe từ kịch bản
+          </button>
+          <button type="button" id="modeEditorBtn" class="px-3.5 py-1.5 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">
+            ✂️ 2. Cắt & Ghép nối âm thanh trực tuyến
+          </button>
         </div>
       </div>
 
-      <!-- Quick Grade Preset Bar -->
-      <div class="flex flex-wrap items-center gap-1.5 bg-white border border-slate-300 rounded-md p-1.5 text-xs">
+      <!-- Quick Grade Preset Bar (visible in Studio mode) -->
+      <div id="gradePresetBar" class="flex flex-wrap items-center gap-1.5 bg-white border border-slate-300 rounded-md p-1.5 text-xs">
         <span class="font-semibold text-slate-600 px-1.5">Cấu hình nhanh:</span>
         <button type="button" id="presetPrimaryBtn" class="win-btn py-1 px-2.5 bg-sky-50 border-sky-300 text-sky-900 font-semibold" title="Tốc độ chậm rõ (-10%), giọng học sinh cao sáng (1.25), nghỉ giữa câu 1.2s">
           🎒 Chuẩn Tiểu học
@@ -100,8 +113,10 @@
       </div>
     </div>
 
-    <!-- Main Content -->
-    <div class="px-6 pb-6 space-y-5">
+    <!-- ========================================================= -->
+    <!-- VIEW 1: LISTENING STUDIO                                  -->
+    <!-- ========================================================= -->
+    <div id="studioView" class="px-6 pb-6 space-y-5">
       <!-- SECTION 1: Intro & Task -->
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -192,23 +207,54 @@ Mai: Oh, it's very nice! What colour is it?
 Tony: It's blue and white.</textarea>
       </section>
 
-      <!-- SECTION 3: Role Assignment & Voices -->
+      <!-- SECTION 3: Role Assignment & Local MP3 Audio Slots -->
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">3. Phân vai, độ tuổi & giọng đọc</h2>
-            <p class="text-[11px] text-slate-500">Chọn kiểu vai (Trẻ em / Thiếu niên / Người lớn) để tự động tinh chỉnh cao độ và tốc độ phù hợp.</p>
+            <h2 class="text-sm font-bold text-slate-800">3. Phân vai giọng đọc & Khe file MP3 từng câu</h2>
+            <p class="text-[11px] text-slate-500">Dùng giọng đọc trình duyệt (TTS) hoặc gắn file MP3/WAV đã cắt sẵn cho từng lượt thoại.</p>
           </div>
-          <div class="flex items-center gap-3 text-xs">
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="inline-flex rounded border border-slate-300 bg-slate-100 p-0.5">
+              <button type="button" id="tabRolesBtn" class="px-2.5 py-1 rounded bg-white text-blue-900 font-bold shadow-sm">
+                🎭 Phân vai & Giọng TTS
+              </button>
+              <button type="button" id="tabMp3SlotsBtn" class="px-2.5 py-1 rounded text-slate-700 font-semibold hover:bg-slate-200/70">
+                🎵 Khe MP3 từng câu (<span id="mp3AssignedCount">0</span>)
+              </button>
+            </div>
+
             <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-              <span>Nghỉ giữa các lượt (s):</span>
+              <span>Nghỉ giữa lượt (s):</span>
               <input type="number" id="pauseBetweenLines" value="1.0" min="0" max="10" step="0.2" class="w-16 win-input text-center" />
             </label>
-            <button type="button" id="refreshRolesBtn" class="win-btn text-xs py-1 px-2.5">🔄 Cập nhật vai</button>
+            <button type="button" id="refreshRolesBtn" class="win-btn text-xs py-1 px-2.5">🔄 Cập nhật</button>
           </div>
         </div>
 
-        <div id="rolesContainer" class="divide-y divide-slate-200 border border-slate-200 rounded bg-slate-50/60"></div>
+        <!-- Panel 3A: Character Roles -->
+        <div id="rolesPanel" class="divide-y divide-slate-200 border border-slate-200 rounded bg-slate-50/60"></div>
+
+        <!-- Panel 3B: Per-Line Local MP3 Slots -->
+        <div id="mp3SlotsPanel" class="hidden space-y-3 border border-slate-200 rounded bg-slate-50/60 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded p-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="file" id="batchMp3Input" accept="audio/*" multiple class="hidden" />
+              <button type="button" id="batchMp3Btn" class="win-btn bg-sky-50 border-sky-300 text-sky-950 font-semibold text-xs py-1.5 px-3">
+                📥 Nạp nhiều file MP3 cùng lúc
+              </button>
+              <button type="button" id="clearAllMp3Btn" class="win-btn text-red-600 text-xs py-1.5 px-2.5">
+                🗑 Xóa hết file MP3 đã gán
+              </button>
+            </div>
+            <div class="text-[11px] text-slate-500">
+              Đặt tên file theo số dòng (<code>01.mp3</code>, <code>02.mp3</code>) để tự ghép theo thứ tự.
+            </div>
+          </div>
+
+          <div id="mp3SlotsList" class="divide-y divide-slate-200 border border-slate-200 rounded bg-white"></div>
+        </div>
       </section>
 
       <!-- Live Playback Monitor -->
@@ -235,7 +281,6 @@ Tony: It's blue and white.</textarea>
             </button>
           </div>
 
-          <!-- Output Format & Filename -->
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="font-semibold text-slate-600">Tên file:</span>
             <input type="text" id="exportFileName" value="Listening_Test" class="win-input text-xs w-36" placeholder="Tên file xuất" />
@@ -243,13 +288,15 @@ Tony: It's blue and white.</textarea>
           </div>
         </div>
 
-        <!-- Export Status & Download Box -->
         <div id="exportResultBox" class="hidden border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 flex-1 min-w-[260px]">
             <span id="exportStatusLabel" class="text-xs font-semibold text-emerald-800">✅ File .WAV đã sẵn sàng:</span>
             <audio id="previewAudioPlayer" controls class="h-8 flex-1 max-w-md"></audio>
           </div>
           <div class="flex items-center gap-2">
+            <button type="button" id="sendStudioWavToEditorBtn" class="win-btn bg-indigo-50 border-indigo-300 text-indigo-900 font-semibold text-xs py-1.5 px-3">
+              ✂️ Đưa sang Trình cắt dán
+            </button>
             <a id="downloadWavLink" class="win-btn bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 font-semibold px-3.5 py-1.5">
               ⬇ Tải về file .WAV
             </a>
@@ -258,23 +305,259 @@ Tony: It's blue and white.</textarea>
             </a>
           </div>
         </div>
+      </section>
+    </div>
 
-        <p class="text-[11px] text-slate-500">
-          💡 <b>Hướng dẫn xuất file .WAV:</b> Bấm <b>⏺ TẠO & XUẤT FILE .WAV</b> → Chọn tab hiện tại trong hộp thoại trình duyệt → Bật công tắc <b>"Chia sẻ âm thanh tab" (Share tab audio)</b> → Bấm <b>Chia sẻ</b>. Khi đọc xong, hệ thống tự động mã hóa sang file <b>.WAV</b> chuẩn chạy được trên mọi loa đài, PowerPoint và máy tính.
-        </p>
+    <!-- ========================================================= -->
+    <!-- VIEW 2: AUDIO CUTTER & JOINER (CẮT DÁN ÂM THANH)          -->
+    <!-- ========================================================= -->
+    <div id="editorView" class="hidden px-6 pb-6 space-y-5">
+      <!-- Top Bar: Load Audio Files into Cutter -->
+      <section class="win-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Trình Cắt & Ghép Nối Âm Thanh Trực Tuyến (Waveform Cutter & Joiner)</h2>
+            <p class="text-[11px] text-slate-500">Tải file MP3/WAV/OGG/M4A từ máy (như file tải từ TTSFree), kéo chọn vùng sóng âm để cắt bỏ đoạn thừa hoặc trích xuất từng câu, sau đó ghép nối và xuất ra file <b>.WAV</b>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="file" id="editorFilesInput" accept="audio/*" multiple class="hidden" />
+            <button type="button" id="addEditorFilesBtn" class="win-btn win-btn-primary font-semibold">
+              📂 Mở file âm thanh (MP3 / WAV...)
+            </button>
+          </div>
+        </div>
+
+        <!-- Source Audio File Selector -->
+        <div id="editorSourceBar" class="hidden flex flex-wrap items-center gap-2 bg-slate-100 border border-slate-200 rounded p-2 text-xs">
+          <span class="font-semibold text-slate-700">File đang chỉnh sửa:</span>
+          <select id="editorSourceSelect" class="win-input text-xs font-semibold min-w-[240px]"></select>
+          <span id="editorSourceInfo" class="text-slate-500"></span>
+        </div>
+
+        <!-- Waveform Canvas & Selection Controls -->
+        <div id="waveformWorkspace" class="hidden space-y-3 pt-1">
+          <div class="relative border border-slate-700 rounded overflow-hidden bg-slate-900">
+            <canvas id="waveformCanvas" class="waveform-canvas" width="900" height="110"></canvas>
+          </div>
+
+          <!-- Fine Trim Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded p-2.5 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                <span>Bắt đầu (giây):</span>
+                <input type="number" id="trimStartInput" value="0.00" min="0" step="0.05" class="w-20 win-input text-xs text-center font-mono" />
+              </label>
+              <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                <span>Kết thúc (giây):</span>
+                <input type="number" id="trimEndInput" value="0.00" min="0" step="0.05" class="w-20 win-input text-xs text-center font-mono" />
+              </label>
+              <span id="selectionDurationText" class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-semibold">
+                Độ dài chọn: 0.00s
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="playSelectionBtn" class="win-btn font-semibold bg-blue-50 border-blue-300 text-blue-900">
+                ▶ Nghe đoạn chọn
+              </button>
+              <button type="button" id="stopEditorPreviewBtn" class="win-btn text-red-700">
+                ⏹ Dừng
+              </button>
+              <button type="button" id="trimSilentEdgesBtn" class="win-btn" title="Tự động cắt bỏ khoảng lặng thừa ở đầu và cuối đoạn chọn">
+                ✨ Cắt gọn khoảng lặng đầu/cuối
+              </button>
+            </div>
+          </div>
+
+          <!-- Cut & Paste Action Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="addClipToTimelineBtn" class="win-btn bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 font-semibold">
+                ➕ Cắt đoạn chọn & Dán vào Băng ghép nối
+              </button>
+              <button type="button" id="deleteMiddleBtn" class="win-btn bg-amber-50 border-amber-300 text-amber-950 font-semibold" title="Xóa bỏ đoạn đang bôi xanh ở giữa và nối 2 phần còn lại">
+                ✂️ Xóa đoạn chọn ở giữa (Nối 2 đầu)
+              </button>
+              <button type="button" id="downloadSingleCutBtn" class="win-btn font-semibold" title="Tải ngay đoạn đang chọn thành 1 file .WAV riêng">
+                ⬇ Tải riêng đoạn chọn (.WAV)
+              </button>
+            </div>
+
+            <!-- Send straight to Studio Line Slot -->
+            <div class="flex items-center gap-1.5 text-xs bg-sky-50 border border-sky-200 rounded px-2.5 py-1">
+              <span class="font-semibold text-sky-900">Gán nhanh vào dòng:</span>
+              <select id="targetSlotSelect" class="win-input text-xs py-0.5"></select>
+              <button type="button" id="assignCutToSlotBtn" class="win-btn py-0.5 px-2 bg-sky-600 text-white border-sky-700 hover:bg-sky-700 font-semibold">
+                Gán
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Timeline / Stitcher List (Băng Ghép Nối) -->
+      <section class="win-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Băng Ghép Nối Âm Thanh (<span id="timelineClipCount">0</span> đoạn • Tổng <span id="timelineTotalDuration">0.00s</span>)</h2>
+            <p class="text-[11px] text-slate-500">Sắp xếp thứ tự các đoạn đã cắt, thêm khoảng nghỉ (silence) giữa các đoạn và xuất thành một file <b>.WAV</b> hoàn chỉnh.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="addSilenceClipBtn" class="win-btn text-xs py-1.5 px-2.5 bg-slate-100 font-semibold">
+              ⏸ + Chèn khoảng lặng (1.0s)
+            </button>
+            <button type="button" id="clearTimelineBtn" class="win-btn text-xs py-1.5 px-2.5 text-red-600">
+              🗑 Xóa băng ghép
+            </button>
+          </div>
+        </div>
+
+        <div id="timelineClipsList" class="divide-y divide-slate-200 border border-slate-200 rounded bg-slate-50/60">
+          <div class="p-4 text-xs text-slate-500 italic text-center">
+            Chưa có đoạn âm thanh nào trong băng ghép. Hãy mở file phía trên, kéo chọn vùng sóng âm và bấm <b>"➕ Cắt đoạn chọn & Dán vào Băng ghép nối"</b>.
+          </div>
+        </div>
+
+        <!-- Play & Export Joined Audio -->
+        <div class="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="playTimelineBtn" disabled class="win-btn win-btn-primary font-semibold px-4 py-2">
+              ▶ Nghe toàn bộ băng ghép
+            </button>
+            <button type="button" id="stopTimelineBtn" disabled class="win-btn font-semibold px-3 py-2 text-red-700">
+              ⏹ Dừng
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-semibold text-slate-600">Tên file ghép:</span>
+            <input type="text" id="joinedFileName" value="Audio_Joined" class="win-input text-xs w-36" />
+            <button type="button" id="exportJoinedWavBtn" disabled class="win-btn bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 font-semibold px-4 py-2">
+              💾 Xuất & Tải file ghép (.WAV)
+            </button>
+          </div>
+        </div>
+
+        <div id="joinedExportResult" class="hidden bg-emerald-50 border border-emerald-200 rounded p-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 flex-1 min-w-[240px]">
+            <span id="joinedStatusText" class="text-xs font-bold text-emerald-900">✅ File ghép đã sẵn sàng:</span>
+            <audio id="joinedPreviewPlayer" controls class="h-8 flex-1 max-w-md"></audio>
+          </div>
+          <a id="downloadJoinedWavLink" class="win-btn bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 font-semibold px-3.5 py-1.5">
+            ⬇ Tải về .WAV
+          </a>
+        </div>
       </section>
     </div>
   </div>
 
   <script>
+    // =========================================================================
+    // SHARED STATE & AUDIO BUFFER UTILITIES
+    // =========================================================================
     let availableVoices = [];
     let characterSettings = {};
+    let lineAudioSlots = {}; // { [idx]: { url, fileName } }
+    let currentSlotRowEl = null;
+    let lastGeneratedStudioWavBlob = null;
+
     let isPlaying = false;
     let cancelRequested = false;
     let pauseTimer = null;
+    let activeAudioEl = null;
     let mediaRecorder = null;
     let recordedChunks = [];
 
+    // Mode Switcher Elements
+    const modeStudioBtn = document.getElementById('modeStudioBtn');
+    const modeEditorBtn = document.getElementById('modeEditorBtn');
+    const studioView = document.getElementById('studioView');
+    const editorView = document.getElementById('editorView');
+    const gradePresetBar = document.getElementById('gradePresetBar');
+
+    function switchMainMode(mode) {
+      if (mode === 'studio') {
+        studioView.classList.remove('hidden');
+        editorView.classList.add('hidden');
+        gradePresetBar.classList.remove('hidden');
+        modeStudioBtn.className = 'px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#1e3a8a] text-white shadow-sm';
+        modeEditorBtn.className = 'px-3.5 py-1.5 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100';
+      } else {
+        editorView.classList.remove('hidden');
+        studioView.classList.add('hidden');
+        gradePresetBar.classList.add('hidden');
+        modeEditorBtn.className = 'px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#1e3a8a] text-white shadow-sm';
+        modeStudioBtn.className = 'px-3.5 py-1.5 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100';
+        populateTargetSlotDropdown();
+        drawWaveform();
+      }
+    }
+
+    modeStudioBtn.addEventListener('click', () => switchMainMode('studio'));
+    modeEditorBtn.addEventListener('click', () => switchMainMode('editor'));
+
+    // Encode AudioBuffer directly to 16-bit PCM WAV Blob
+    function encodeAudioBufferToWav(audioBuffer) {
+      const numChannels = audioBuffer.numberOfChannels;
+      const sampleRate = audioBuffer.sampleRate;
+      const numFrames = audioBuffer.length;
+      const bytesPerSample = 2;
+      const blockAlign = numChannels * bytesPerSample;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = numFrames * blockAlign;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      function writeString(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const channels = [];
+      for (let c = 0; c < numChannels; c++) {
+        channels.push(audioBuffer.getChannelData(c));
+      }
+
+      let offset = 44;
+      for (let i = 0; i < numFrames; i++) {
+        for (let c = 0; c < numChannels; c++) {
+          let sample = Math.max(-1, Math.min(1, channels[c][i]));
+          sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+          view.setInt16(offset, sample, true);
+          offset += 2;
+        }
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function convertBlobToWav(blob) {
+      const arrayBuffer = await blob.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      const wavBlob = encodeAudioBufferToWav(audioBuffer);
+      await audioCtx.close();
+      return wavBlob;
+    }
+
+    // =========================================================================
+    // PART 1: LISTENING STUDIO LOGIC
+    // =========================================================================
     const voiceStatusBadge = document.getElementById('voiceStatusBadge');
     const narratorVoiceSelect = document.getElementById('narratorVoiceSelect');
     const narratorRateInput = document.getElementById('narratorRate');
@@ -287,7 +570,16 @@ Tony: It's blue and white.</textarea>
     const transitionTextInput = document.getElementById('transitionText');
     const scriptTextArea = document.getElementById('scriptText');
     const sampleLibrarySelect = document.getElementById('sampleLibrarySelect');
-    const rolesContainer = document.getElementById('rolesContainer');
+
+    const tabRolesBtn = document.getElementById('tabRolesBtn');
+    const tabMp3SlotsBtn = document.getElementById('tabMp3SlotsBtn');
+    const mp3AssignedCount = document.getElementById('mp3AssignedCount');
+    const rolesPanel = document.getElementById('rolesPanel');
+    const mp3SlotsPanel = document.getElementById('mp3SlotsPanel');
+    const mp3SlotsList = document.getElementById('mp3SlotsList');
+    const batchMp3Btn = document.getElementById('batchMp3Btn');
+    const batchMp3Input = document.getElementById('batchMp3Input');
+    const clearAllMp3Btn = document.getElementById('clearAllMp3Btn');
     const pauseBetweenLinesInput = document.getElementById('pauseBetweenLines');
 
     const presetPrimaryBtn = document.getElementById('presetPrimaryBtn');
@@ -304,6 +596,7 @@ Tony: It's blue and white.</textarea>
     const exportResultBox = document.getElementById('exportResultBox');
     const exportStatusLabel = document.getElementById('exportStatusLabel');
     const previewAudioPlayer = document.getElementById('previewAudioPlayer');
+    const sendStudioWavToEditorBtn = document.getElementById('sendStudioWavToEditorBtn');
     const downloadWavLink = document.getElementById('downloadWavLink');
     const downloadWebmLink = document.getElementById('downloadWebmLink');
 
@@ -312,7 +605,6 @@ Tony: It's blue and white.</textarea>
     const playbackProgressText = document.getElementById('playbackProgressText');
     const liveCaption = document.getElementById('liveCaption');
 
-    // --- 10 Sample Scripts for Primary & Secondary ---
     const SAMPLE_LIBRARY = {
       p1: {
         level: 'primary',
@@ -376,69 +668,186 @@ Tony: It's blue and white.</textarea>
       }
     };
 
-    // --- WAV Encoder (16-bit PCM) ---
-    async function convertBlobToWav(webmBlob) {
-      const arrayBuffer = await webmBlob.arrayBuffer();
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const audioCtx = new AudioCtx();
-      const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    tabRolesBtn.addEventListener('click', () => {
+      rolesPanel.classList.remove('hidden');
+      mp3SlotsPanel.classList.add('hidden');
+      tabRolesBtn.className = 'px-2.5 py-1 rounded bg-white text-blue-900 font-bold shadow-sm';
+      tabMp3SlotsBtn.className = 'px-2.5 py-1 rounded text-slate-700 font-semibold hover:bg-slate-200/70';
+    });
 
-      const numChannels = audioBuffer.numberOfChannels;
-      const sampleRate = audioBuffer.sampleRate;
-      const numFrames = audioBuffer.length;
-      const bytesPerSample = 2; // 16-bit PCM
-      const blockAlign = numChannels * bytesPerSample;
-      const byteRate = sampleRate * blockAlign;
-      const dataSize = numFrames * blockAlign;
-      const buffer = new ArrayBuffer(44 + dataSize);
-      const view = new DataView(buffer);
+    tabMp3SlotsBtn.addEventListener('click', () => {
+      mp3SlotsPanel.classList.remove('hidden');
+      rolesPanel.classList.add('hidden');
+      tabMp3SlotsBtn.className = 'px-2.5 py-1 rounded bg-white text-blue-900 font-bold shadow-sm';
+      tabRolesBtn.className = 'px-2.5 py-1 rounded text-slate-700 font-semibold hover:bg-slate-200/70';
+      renderMp3Slots();
+    });
 
-      function writeString(offset, str) {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
+    function updateMp3BadgeCount() {
+      const lines = parseScriptLines(scriptTextArea.value);
+      let count = 0;
+      for (let i = 0; i < lines.length; i++) {
+        if (lineAudioSlots[i] && lineAudioSlots[i].url) count++;
       }
-
-      // RIFF chunk descriptor
-      writeString(0, 'RIFF');
-      view.setUint32(4, 36 + dataSize, true);
-      writeString(8, 'WAVE');
-
-      // fmt sub-chunk
-      writeString(12, 'fmt ');
-      view.setUint32(16, 16, true); // Subchunk1Size (16 for PCM)
-      view.setUint16(20, 1, true);  // AudioFormat (1 = PCM)
-      view.setUint16(22, numChannels, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, byteRate, true);
-      view.setUint16(32, blockAlign, true);
-      view.setUint16(34, 16, true); // BitsPerSample
-
-      // data sub-chunk
-      writeString(36, 'data');
-      view.setUint32(40, dataSize, true);
-
-      // Interleave channels and write 16-bit samples
-      const channels = [];
-      for (let c = 0; c < numChannels; c++) {
-        channels.push(audioBuffer.getChannelData(c));
-      }
-
-      let offset = 44;
-      for (let i = 0; i < numFrames; i++) {
-        for (let c = 0; c < numChannels; c++) {
-          let sample = Math.max(-1, Math.min(1, channels[c][i]));
-          sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
-          view.setInt16(offset, sample, true);
-          offset += 2;
-        }
-      }
-
-      await audioCtx.close();
-      return new Blob([buffer], { type: 'audio/wav' });
+      mp3AssignedCount.textContent = count;
     }
 
-    // --- Voice Loading ---
+    function assignMp3BlobToSlot(index, blob, fileName) {
+      if (!blob) return;
+      if (lineAudioSlots[index] && lineAudioSlots[index].url) {
+        URL.revokeObjectURL(lineAudioSlots[index].url);
+      }
+      const url = URL.createObjectURL(blob);
+      lineAudioSlots[index] = { url, fileName };
+      updateMp3BadgeCount();
+      renderMp3Slots();
+    }
+
+    function clearMp3Slot(index) {
+      if (lineAudioSlots[index] && lineAudioSlots[index].url) {
+        URL.revokeObjectURL(lineAudioSlots[index].url);
+      }
+      delete lineAudioSlots[index];
+      updateMp3BadgeCount();
+      renderMp3Slots();
+    }
+
+    clearAllMp3Btn.addEventListener('click', () => {
+      Object.keys(lineAudioSlots).forEach(k => {
+        if (lineAudioSlots[k] && lineAudioSlots[k].url) {
+          URL.revokeObjectURL(lineAudioSlots[k].url);
+        }
+      });
+      lineAudioSlots = {};
+      updateMp3BadgeCount();
+      renderMp3Slots();
+    });
+
+    batchMp3Btn.addEventListener('click', () => batchMp3Input.click());
+
+    batchMp3Input.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const lines = parseScriptLines(scriptTextArea.value);
+
+      files.sort((a, b) => {
+        const numA = parseInt((a.name.match(/\d+/) || ['999999'])[0], 10);
+        const numB = parseInt((b.name.match(/\d+/) || ['999999'])[0], 10);
+        if (numA !== numB) return numA - numB;
+        return a.name.localeCompare(b.name);
+      });
+
+      files.forEach((file, idx) => {
+        const numMatch = file.name.match(/^0*(\d+)(?:[_\-. ]|$)/);
+        let targetIndex = idx;
+        if (numMatch) {
+          const oneBased = parseInt(numMatch[1], 10);
+          if (oneBased >= 1 && oneBased <= lines.length) {
+            targetIndex = oneBased - 1;
+          }
+        }
+        if (targetIndex < lines.length) {
+          if (lineAudioSlots[targetIndex] && lineAudioSlots[targetIndex].url) {
+            URL.revokeObjectURL(lineAudioSlots[targetIndex].url);
+          }
+          lineAudioSlots[targetIndex] = {
+            url: URL.createObjectURL(file),
+            fileName: file.name
+          };
+        }
+      });
+
+      batchMp3Input.value = '';
+      updateMp3BadgeCount();
+      renderMp3Slots();
+    });
+
+    function renderMp3Slots() {
+      const lines = parseScriptLines(scriptTextArea.value);
+      updateMp3BadgeCount();
+
+      if (!lines.length) {
+        mp3SlotsList.innerHTML = '<div class="p-3 text-xs text-slate-500 italic">Chưa có dòng kịch bản nào ở mục 2.</div>';
+        return;
+      }
+
+      mp3SlotsList.innerHTML = '';
+      lines.forEach((line, idx) => {
+        const slot = lineAudioSlots[idx];
+        const row = document.createElement('div');
+        row.dataset.slotIndex = idx;
+        row.className = 'p-2.5 flex flex-wrap items-center justify-between gap-2.5 hover:bg-slate-50 transition';
+
+        const left = document.createElement('div');
+        left.className = 'flex-1 min-w-[240px] flex items-start gap-2';
+        left.innerHTML = `
+          <span class="mt-0.5 inline-flex items-center justify-center w-6 h-6 rounded bg-slate-200 text-slate-800 text-xs font-bold shrink-0">${idx + 1}</span>
+          <div>
+            <div class="text-xs font-bold text-slate-800">${line.speaker}</div>
+            <div class="text-xs text-slate-600 line-clamp-2">${line.text}</div>
+          </div>
+        `;
+
+        const right = document.createElement('div');
+        right.className = 'flex flex-wrap items-center gap-2 text-xs';
+
+        const singleFileInput = document.createElement('input');
+        singleFileInput.type = 'file';
+        singleFileInput.accept = 'audio/*';
+        singleFileInput.className = 'hidden';
+        singleFileInput.addEventListener('change', (ev) => {
+          if (ev.target.files && ev.target.files[0]) {
+            assignMp3BlobToSlot(idx, ev.target.files[0], ev.target.files[0].name);
+          }
+        });
+
+        const pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'win-btn text-xs py-1 px-2.5';
+        pickBtn.textContent = slot ? '🔁 Đổi file' : '📎 Chọn MP3/WAV';
+        pickBtn.addEventListener('click', () => singleFileInput.click());
+
+        right.appendChild(singleFileInput);
+        right.appendChild(pickBtn);
+
+        if (slot && slot.url) {
+          const badge = document.createElement('span');
+          badge.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold max-w-[160px] truncate';
+          badge.title = slot.fileName;
+          badge.textContent = `🎵 ${slot.fileName}`;
+
+          const previewBtn = document.createElement('button');
+          previewBtn.type = 'button';
+          previewBtn.className = 'win-btn text-xs py-1 px-2';
+          previewBtn.textContent = '▶ Nghe';
+          previewBtn.addEventListener('click', () => {
+            const a = new Audio(slot.url);
+            a.play();
+          });
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'win-btn text-xs py-1 px-2 text-red-600';
+          removeBtn.textContent = '✕';
+          removeBtn.title = 'Gỡ file âm thanh, quay về đọc TTS';
+          removeBtn.addEventListener('click', () => clearMp3Slot(idx));
+
+          right.appendChild(badge);
+          right.appendChild(previewBtn);
+          right.appendChild(removeBtn);
+        } else {
+          const ttsTag = document.createElement('span');
+          ttsTag.className = 'px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[11px]';
+          ttsTag.textContent = 'Giọng TTS mặc định';
+          right.appendChild(ttsTag);
+        }
+
+        row.appendChild(left);
+        row.appendChild(right);
+        mp3SlotsList.appendChild(row);
+      });
+    }
+
     function loadVoices() {
       if (!('speechSynthesis' in window)) return;
       const all = window.speechSynthesis.getVoices();
@@ -490,7 +899,6 @@ Tony: It's blue and white.</textarea>
       setTimeout(loadVoices, 400);
     }
 
-    // --- Parse Script & Character Detection ---
     function parseScriptLines(rawText) {
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
@@ -550,11 +958,12 @@ Tony: It's blue and white.</textarea>
       });
 
       if (!uniqueSpeakers.length) {
-        rolesContainer.innerHTML = '<div class="p-3 text-xs text-slate-500 italic">Chưa phát hiện nhân vật nào. Hãy nhập hội thoại theo dạng "Tên: lời thoại".</div>';
+        rolesPanel.innerHTML = '<div class="p-3 text-xs text-slate-500 italic">Chưa phát hiện nhân vật nào. Hãy nhập hội thoại theo dạng "Tên: lời thoại".</div>';
+        renderMp3Slots();
         return;
       }
 
-      rolesContainer.innerHTML = '';
+      rolesPanel.innerHTML = '';
       uniqueSpeakers.forEach((speaker, idx) => {
         if (!characterSettings[speaker]) {
           const preset = guessRolePreset(speaker);
@@ -679,11 +1088,12 @@ Tony: It's blue and white.</textarea>
         row.appendChild(rateWrap);
         row.appendChild(pitchWrap);
         row.appendChild(testBtn);
-        rolesContainer.appendChild(row);
+        rolesPanel.appendChild(row);
       });
+
+      renderMp3Slots();
     }
 
-    // --- Quick Presets for Primary & Secondary ---
     function applyGradePreset(level) {
       if (level === 'primary') {
         narratorRateInput.value = -10;
@@ -714,7 +1124,6 @@ Tony: It's blue and white.</textarea>
     presetPrimaryBtn.addEventListener('click', () => applyGradePreset('primary'));
     presetSecondaryBtn.addEventListener('click', () => applyGradePreset('secondary'));
 
-    // --- Speech Engine ---
     function speakUtterance(text, voiceURI, ratePercent = 0, pitch = 1.0) {
       return new Promise((resolve) => {
         if (cancelRequested || !text.trim()) {
@@ -737,6 +1146,43 @@ Tony: It's blue and white.</textarea>
         utter.onerror = () => resolve();
         window.speechSynthesis.speak(utter);
       });
+    }
+
+    function playAudioUrl(url) {
+      return new Promise((resolve) => {
+        if (cancelRequested || !url) {
+          resolve();
+          return;
+        }
+        const audio = new Audio(url);
+        activeAudioEl = audio;
+        audio.onended = () => {
+          activeAudioEl = null;
+          resolve();
+        };
+        audio.onerror = () => {
+          activeAudioEl = null;
+          resolve();
+        };
+        audio.play().catch(() => {
+          activeAudioEl = null;
+          resolve();
+        });
+      });
+    }
+
+    function highlightSlotRow(lineIndex) {
+      if (currentSlotRowEl) {
+        currentSlotRowEl.classList.remove('line-slot-active');
+        currentSlotRowEl = null;
+      }
+      if (typeof lineIndex === 'number') {
+        const el = mp3SlotsList.querySelector(`[data-slot-index="${lineIndex}"]`);
+        if (el) {
+          el.classList.add('line-slot-active');
+          currentSlotRowEl = el;
+        }
+      }
     }
 
     function waitSeconds(sec) {
@@ -798,15 +1244,27 @@ Tony: It's blue and white.</textarea>
         }
 
         lines.forEach((line, idx) => {
-          const cfg = characterSettings[line.speaker] || { voiceURI: narratorURI, rate: 0, pitch: 1.0 };
-          queue.push({
-            type: 'speak',
-            label: `Lần ${pass} • ${line.speaker}`,
-            text: line.text,
-            voiceURI: cfg.voiceURI,
-            rate: cfg.rate,
-            pitch: cfg.pitch
-          });
+          const slot = lineAudioSlots[idx];
+          if (slot && slot.url) {
+            queue.push({
+              type: 'audio_slot',
+              lineIndex: idx,
+              label: `Lần ${pass} • ${line.speaker} [MP3: ${slot.fileName}]`,
+              text: line.text,
+              audioUrl: slot.url
+            });
+          } else {
+            const cfg = characterSettings[line.speaker] || { voiceURI: narratorURI, rate: 0, pitch: 1.0 };
+            queue.push({
+              type: 'speak',
+              lineIndex: idx,
+              label: `Lần ${pass} • ${line.speaker}`,
+              text: line.text,
+              voiceURI: cfg.voiceURI,
+              rate: cfg.rate,
+              pitch: cfg.pitch
+            });
+          }
           if (idx < lines.length - 1 && pauseLine > 0) {
             queue.push({ type: 'pause', label: `Nghỉ chuyển lượt (${pauseLine}s)...`, seconds: pauseLine });
           }
@@ -837,11 +1295,18 @@ Tony: It's blue and white.</textarea>
         const step = playlist[i];
         playbackProgressText.textContent = `Bước ${i + 1} / ${playlist.length}`;
 
-        if (step.type === 'speak') {
-          playbackStatusText.textContent = `🔊 Đang đọc: ${step.label}`;
+        if (step.type === 'audio_slot') {
+          highlightSlotRow(step.lineIndex);
+          playbackStatusText.textContent = `🎵 Đang phát file: ${step.label}`;
+          liveCaption.textContent = step.text;
+          await playAudioUrl(step.audioUrl);
+        } else if (step.type === 'speak') {
+          highlightSlotRow(step.lineIndex);
+          playbackStatusText.textContent = `🔊 Đang đọc TTS: ${step.label}`;
           liveCaption.textContent = step.text;
           await speakUtterance(step.text, step.voiceURI, step.rate, step.pitch);
         } else if (step.type === 'pause') {
+          highlightSlotRow(null);
           playbackStatusText.textContent = `⏳ ${step.label}`;
           await waitSeconds(step.seconds);
         }
@@ -852,7 +1317,13 @@ Tony: It's blue and white.</textarea>
 
     function stopPlayback(finishedNormally = false) {
       cancelRequested = true;
+      highlightSlotRow(null);
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (activeAudioEl) {
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+        activeAudioEl = null;
+      }
       if (pauseTimer) {
         clearTimeout(pauseTimer);
         pauseTimer = null;
@@ -884,7 +1355,7 @@ Tony: It's blue and white.</textarea>
         const audioTracks = stream.getAudioTracks();
         if (!audioTracks.length) {
           stream.getTracks().forEach(t => t.stop());
-          alert('Bạn chưa bật "Chia sẻ âm thanh tab" (Share tab audio) trong hộp thoại trình duyệt. Vui lòng thử lại và bật công tắc chia sẻ âm thanh.');
+          alert('Bạn chưa bật "Chia sẻ âm thanh tab" (Share tab audio) trong hộp thoại trình duyệt.');
           return;
         }
 
@@ -903,18 +1374,17 @@ Tony: It's blue and white.</textarea>
           const webmBlob = new Blob(recordedChunks, { type: 'audio/webm' });
           const baseName = (exportFileNameInput.value.trim() || 'Listening_Test').replace(/[\\/:*?"<>|]/g, '_');
 
-          // WebM link
           const webmUrl = URL.createObjectURL(webmBlob);
           downloadWebmLink.href = webmUrl;
           downloadWebmLink.download = `${baseName}.webm`;
 
-          // Convert to WAV
           exportResultBox.classList.remove('hidden');
           exportStatusLabel.textContent = '⏳ Đang đóng gói file .WAV...';
           downloadWavLink.classList.add('opacity-50', 'pointer-events-none');
 
           try {
             const wavBlob = await convertBlobToWav(webmBlob);
+            lastGeneratedStudioWavBlob = wavBlob;
             const wavUrl = URL.createObjectURL(wavBlob);
             downloadWavLink.href = wavUrl;
             downloadWavLink.download = `${baseName}.wav`;
@@ -937,7 +1407,13 @@ Tony: It's blue and white.</textarea>
       }
     }
 
-    // --- Event Listeners ---
+    sendStudioWavToEditorBtn.addEventListener('click', async () => {
+      if (!lastGeneratedStudioWavBlob) return;
+      const baseName = (exportFileNameInput.value.trim() || 'Listening_Test') + '.wav';
+      await loadBlobIntoEditor(lastGeneratedStudioWavBlob, baseName);
+      switchMainMode('editor');
+    });
+
     introTemplateSelect.addEventListener('change', () => {
       if (introTemplateSelect.value) {
         introTextInput.value = introTemplateSelect.value;
@@ -999,6 +1475,677 @@ Tony: It's blue and white.</textarea>
     playAllBtn.addEventListener('click', runPlayback);
     stopBtn.addEventListener('click', () => stopPlayback(false));
     recordTabBtn.addEventListener('click', recordAndPlay);
+
+    // =========================================================================
+    // PART 2: ONLINE AUDIO CUTTER & JOINER (CẮT DÁN ÂM THANH TRỰC TUYẾN)
+    // =========================================================================
+    const editorFilesInput = document.getElementById('editorFilesInput');
+    const addEditorFilesBtn = document.getElementById('addEditorFilesBtn');
+    const editorSourceBar = document.getElementById('editorSourceBar');
+    const editorSourceSelect = document.getElementById('editorSourceSelect');
+    const editorSourceInfo = document.getElementById('editorSourceInfo');
+    const waveformWorkspace = document.getElementById('waveformWorkspace');
+    const waveformCanvas = document.getElementById('waveformCanvas');
+    const trimStartInput = document.getElementById('trimStartInput');
+    const trimEndInput = document.getElementById('trimEndInput');
+    const selectionDurationText = document.getElementById('selectionDurationText');
+
+    const playSelectionBtn = document.getElementById('playSelectionBtn');
+    const stopEditorPreviewBtn = document.getElementById('stopEditorPreviewBtn');
+    const trimSilentEdgesBtn = document.getElementById('trimSilentEdgesBtn');
+    const addClipToTimelineBtn = document.getElementById('addClipToTimelineBtn');
+    const deleteMiddleBtn = document.getElementById('deleteMiddleBtn');
+    const downloadSingleCutBtn = document.getElementById('downloadSingleCutBtn');
+    const targetSlotSelect = document.getElementById('targetSlotSelect');
+    const assignCutToSlotBtn = document.getElementById('assignCutToSlotBtn');
+
+    const timelineClipCount = document.getElementById('timelineClipCount');
+    const timelineTotalDuration = document.getElementById('timelineTotalDuration');
+    const addSilenceClipBtn = document.getElementById('addSilenceClipBtn');
+    const clearTimelineBtn = document.getElementById('clearTimelineBtn');
+    const timelineClipsList = document.getElementById('timelineClipsList');
+    const playTimelineBtn = document.getElementById('playTimelineBtn');
+    const stopTimelineBtn = document.getElementById('stopTimelineBtn');
+    const joinedFileName = document.getElementById('joinedFileName');
+    const exportJoinedWavBtn = document.getElementById('exportJoinedWavBtn');
+    const joinedExportResult = document.getElementById('joinedExportResult');
+    const joinedStatusText = document.getElementById('joinedStatusText');
+    const joinedPreviewPlayer = document.getElementById('joinedPreviewPlayer');
+    const downloadJoinedWavLink = document.getElementById('downloadJoinedWavLink');
+
+    // Editor state
+    let editorSources = []; // [{ id, name, audioBuffer, peaks }]
+    let activeSourceId = null;
+    let selStart = 0; // seconds
+    let selEnd = 0;   // seconds
+    let isDraggingWave = false;
+    let dragAnchorSec = 0;
+    let editorPlayheadSec = null;
+    let editorPlaybackCtx = null;
+    let editorPlaybackSource = null;
+    let editorPlayheadRaf = null;
+
+    // Timeline clips: [{ id, type: 'clip'|'silence', label, sourceId, startSec, endSec, durationSec }]
+    let timelineClips = [];
+
+    function getActiveSource() {
+      return editorSources.find(s => s.id === activeSourceId) || null;
+    }
+
+    function computeWaveformPeaks(audioBuffer, numBuckets = 900) {
+      const channelData = audioBuffer.getChannelData(0);
+      const totalSamples = channelData.length;
+      const blockSize = Math.max(1, Math.floor(totalSamples / numBuckets));
+      const peaks = new Float32Array(numBuckets);
+
+      for (let i = 0; i < numBuckets; i++) {
+        const start = i * blockSize;
+        const end = Math.min(totalSamples, start + blockSize);
+        let maxVal = 0;
+        for (let j = start; j < end; j++) {
+          const v = Math.abs(channelData[j]);
+          if (v > maxVal) maxVal = v;
+        }
+        peaks[i] = maxVal;
+      }
+      return peaks;
+    }
+
+    async function loadBlobIntoEditor(blob, fileName) {
+      const arrayBuffer = await blob.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const tempCtx = new AudioCtx();
+      const audioBuffer = await tempCtx.decodeAudioData(arrayBuffer);
+      await tempCtx.close();
+
+      const id = 'src_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const peaks = computeWaveformPeaks(audioBuffer, 900);
+      editorSources.push({ id, name: fileName, audioBuffer, peaks });
+
+      refreshEditorSourceDropdown(id);
+    }
+
+    function refreshEditorSourceDropdown(selectId) {
+      editorSourceSelect.innerHTML = '';
+      editorSources.forEach(src => {
+        const opt = document.createElement('option');
+        opt.value = src.id;
+        opt.textContent = `${src.name} (${src.audioBuffer.duration.toFixed(2)}s)`;
+        editorSourceSelect.appendChild(opt);
+      });
+
+      if (selectId) {
+        activeSourceId = selectId;
+        editorSourceSelect.value = selectId;
+      } else if (editorSources.length && !getActiveSource()) {
+        activeSourceId = editorSources[0].id;
+        editorSourceSelect.value = activeSourceId;
+      }
+
+      const active = getActiveSource();
+      if (active) {
+        editorSourceBar.classList.remove('hidden');
+        waveformWorkspace.classList.remove('hidden');
+        editorSourceInfo.textContent = `• ${active.audioBuffer.sampleRate} Hz • ${active.audioBuffer.numberOfChannels} kênh • Tổng ${active.audioBuffer.duration.toFixed(2)} giây`;
+        selStart = 0;
+        selEnd = Number(active.audioBuffer.duration.toFixed(2));
+        syncSelectionInputs();
+        drawWaveform();
+      }
+    }
+
+    editorSourceSelect.addEventListener('change', () => {
+      stopEditorAudio();
+      activeSourceId = editorSourceSelect.value;
+      const active = getActiveSource();
+      if (active) {
+        editorSourceInfo.textContent = `• ${active.audioBuffer.sampleRate} Hz • ${active.audioBuffer.numberOfChannels} kênh • Tổng ${active.audioBuffer.duration.toFixed(2)} giây`;
+        selStart = 0;
+        selEnd = Number(active.audioBuffer.duration.toFixed(2));
+        syncSelectionInputs();
+        drawWaveform();
+      }
+    });
+
+    addEditorFilesBtn.addEventListener('click', () => editorFilesInput.click());
+
+    editorFilesInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        try {
+          await loadBlobIntoEditor(f, f.name);
+        } catch (err) {
+          alert(`Không thể giải mã tệp "${f.name}". Vui lòng chọn tệp âm thanh hợp lệ.`);
+        }
+      }
+      editorFilesInput.value = '';
+    });
+
+    function syncSelectionInputs() {
+      const active = getActiveSource();
+      if (!active) return;
+      const dur = active.audioBuffer.duration;
+      selStart = Math.max(0, Math.min(dur, selStart));
+      selEnd = Math.max(0, Math.min(dur, selEnd));
+      if (selEnd < selStart) {
+        const tmp = selStart;
+        selStart = selEnd;
+        selEnd = tmp;
+      }
+      trimStartInput.value = selStart.toFixed(2);
+      trimEndInput.value = selEnd.toFixed(2);
+      selectionDurationText.textContent = `Độ dài chọn: ${(selEnd - selStart).toFixed(2)}s`;
+    }
+
+    trimStartInput.addEventListener('change', () => {
+      selStart = parseFloat(trimStartInput.value) || 0;
+      syncSelectionInputs();
+      drawWaveform();
+    });
+
+    trimEndInput.addEventListener('change', () => {
+      selEnd = parseFloat(trimEndInput.value) || 0;
+      syncSelectionInputs();
+      drawWaveform();
+    });
+
+    function drawWaveform() {
+      const active = getActiveSource();
+      const ctx = waveformCanvas.getContext('2d');
+      const w = waveformCanvas.width;
+      const h = waveformCanvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      if (!active) return;
+      const dur = active.audioBuffer.duration;
+      if (dur <= 0) return;
+
+      // Selected region highlight
+      const startX = (selStart / dur) * w;
+      const endX = (selEnd / dur) * w;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fillRect(startX, 0, Math.max(2, endX - startX), h);
+
+      // Center line
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      // Waveform bars
+      const peaks = active.peaks;
+      const barW = w / peaks.length;
+      for (let i = 0; i < peaks.length; i++) {
+        const x = i * barW;
+        const barH = Math.max(2, peaks[i] * (h * 0.86));
+        const inSelection = x >= startX && x <= endX;
+        ctx.fillStyle = inSelection ? '#38bdf8' : '#64748b';
+        ctx.fillRect(x, (h - barH) / 2, Math.max(1, barW - 0.3), barH);
+      }
+
+      // Start & End handles
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(startX - 1, 0, 2.5, h);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(endX - 1, 0, 2.5, h);
+
+      // Playhead
+      if (editorPlayheadSec !== null && editorPlayheadSec >= 0 && editorPlayheadSec <= dur) {
+        const px = (editorPlayheadSec / dur) * w;
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(px - 1, 0, 2, h);
+      }
+    }
+
+    // Mouse drag on waveform to select range
+    waveformCanvas.addEventListener('mousedown', (e) => {
+      const active = getActiveSource();
+      if (!active) return;
+      const rect = waveformCanvas.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      dragAnchorSec = ratio * active.audioBuffer.duration;
+      selStart = dragAnchorSec;
+      selEnd = dragAnchorSec;
+      isDraggingWave = true;
+      syncSelectionInputs();
+      drawWaveform();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingWave) return;
+      const active = getActiveSource();
+      if (!active) return;
+      const rect = waveformCanvas.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const curSec = ratio * active.audioBuffer.duration;
+      selStart = Math.min(dragAnchorSec, curSec);
+      selEnd = Math.max(dragAnchorSec, curSec);
+      syncSelectionInputs();
+      drawWaveform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isDraggingWave) {
+        isDraggingWave = false;
+        const active = getActiveSource();
+        // If user just clicked without dragging, select from click point to end
+        if (active && Math.abs(selEnd - selStart) < 0.04) {
+          selEnd = Number(active.audioBuffer.duration.toFixed(2));
+          syncSelectionInputs();
+          drawWaveform();
+        }
+      }
+    });
+
+    function stopEditorAudio() {
+      if (editorPlayheadRaf) {
+        cancelAnimationFrame(editorPlayheadRaf);
+        editorPlayheadRaf = null;
+      }
+      if (editorPlaybackSource) {
+        try { editorPlaybackSource.stop(); } catch (e) {}
+        editorPlaybackSource = null;
+      }
+      if (editorPlaybackCtx) {
+        editorPlaybackCtx.close().catch(() => {});
+        editorPlaybackCtx = null;
+      }
+      editorPlayheadSec = null;
+      drawWaveform();
+    }
+
+    function playBufferSegment(audioBuffer, startSec, endSec) {
+      stopEditorAudio();
+      const dur = Math.max(0.02, endSec - startSec);
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuffer;
+      src.connect(ctx.destination);
+
+      editorPlaybackCtx = ctx;
+      editorPlaybackSource = src;
+      const startedAt = ctx.currentTime;
+
+      src.onended = () => {
+        stopEditorAudio();
+      };
+      src.start(0, startSec, dur);
+
+      function tick() {
+        if (!editorPlaybackCtx) return;
+        const elapsed = editorPlaybackCtx.currentTime - startedAt;
+        editorPlayheadSec = startSec + elapsed;
+        drawWaveform();
+        if (editorPlayheadSec < endSec) {
+          editorPlayheadRaf = requestAnimationFrame(tick);
+        }
+      }
+      editorPlayheadRaf = requestAnimationFrame(tick);
+    }
+
+    playSelectionBtn.addEventListener('click', () => {
+      const active = getActiveSource();
+      if (!active) return;
+      playBufferSegment(active.audioBuffer, selStart, selEnd);
+    });
+
+    stopEditorPreviewBtn.addEventListener('click', stopEditorAudio);
+
+    // Trim leading & trailing silence within current selection
+    trimSilentEdgesBtn.addEventListener('click', () => {
+      const active = getActiveSource();
+      if (!active) return;
+      const buf = active.audioBuffer;
+      const sr = buf.sampleRate;
+      const data = buf.getChannelData(0);
+      const startSample = Math.floor(selStart * sr);
+      const endSample = Math.min(data.length - 1, Math.floor(selEnd * sr));
+      const threshold = 0.015;
+
+      let firstLoud = startSample;
+      while (firstLoud < endSample && Math.abs(data[firstLoud]) < threshold) {
+        firstLoud++;
+      }
+      let lastLoud = endSample;
+      while (lastLoud > firstLoud && Math.abs(data[lastLoud]) < threshold) {
+        lastLoud--;
+      }
+
+      if (lastLoud > firstLoud) {
+        selStart = Math.max(0, (firstLoud / sr) - 0.04);
+        selEnd = Math.min(buf.duration, (lastLoud / sr) + 0.06);
+        syncSelectionInputs();
+        drawWaveform();
+      }
+    });
+
+    // Extract AudioBuffer slice
+    function sliceAudioBuffer(audioBuffer, startSec, endSec) {
+      const sr = audioBuffer.sampleRate;
+      const numChannels = audioBuffer.numberOfChannels;
+      const startFrame = Math.max(0, Math.floor(startSec * sr));
+      const endFrame = Math.min(audioBuffer.length, Math.floor(endSec * sr));
+      const frameCount = Math.max(1, endFrame - startFrame);
+
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const offCtx = new OfflineCtx(numChannels, frameCount, sr);
+      const newBuf = offCtx.createBuffer(numChannels, frameCount, sr);
+
+      for (let c = 0; c < numChannels; c++) {
+        const srcData = audioBuffer.getChannelData(c);
+        const dstData = newBuf.getChannelData(c);
+        for (let i = 0; i < frameCount; i++) {
+          dstData[i] = srcData[startFrame + i] || 0;
+        }
+      }
+      return newBuf;
+    }
+
+    // Delete middle selection and join left + right into a new source
+    deleteMiddleBtn.addEventListener('click', () => {
+      const active = getActiveSource();
+      if (!active) return;
+      const buf = active.audioBuffer;
+      const sr = buf.sampleRate;
+      const numChannels = buf.numberOfChannels;
+
+      const cutStartFrame = Math.floor(selStart * sr);
+      const cutEndFrame = Math.floor(selEnd * sr);
+      const leftLen = Math.max(0, cutStartFrame);
+      const rightLen = Math.max(0, buf.length - cutEndFrame);
+      const newLen = leftLen + rightLen;
+
+      if (newLen <= 100) {
+        alert('Không thể xóa toàn bộ file âm thanh.');
+        return;
+      }
+
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const offCtx = new OfflineCtx(numChannels, newLen, sr);
+      const joinedBuf = offCtx.createBuffer(numChannels, newLen, sr);
+
+      for (let c = 0; c < numChannels; c++) {
+        const srcData = buf.getChannelData(c);
+        const dstData = joinedBuf.getChannelData(c);
+        for (let i = 0; i < leftLen; i++) {
+          dstData[i] = srcData[i];
+        }
+        for (let j = 0; j < rightLen; j++) {
+          dstData[leftLen + j] = srcData[cutEndFrame + j];
+        }
+      }
+
+      active.audioBuffer = joinedBuf;
+      active.peaks = computeWaveformPeaks(joinedBuf, 900);
+      selStart = Math.min(selStart, joinedBuf.duration);
+      selEnd = Number(joinedBuf.duration.toFixed(2));
+      refreshEditorSourceDropdown(active.id);
+    });
+
+    // Download single cut selection as WAV
+    downloadSingleCutBtn.addEventListener('click', () => {
+      const active = getActiveSource();
+      if (!active) return;
+      const sliced = sliceAudioBuffer(active.audioBuffer, selStart, selEnd);
+      const wavBlob = encodeAudioBufferToWav(sliced);
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement('a');
+      const cleanName = active.name.replace(/\.[^/.]+$/, '');
+      a.href = url;
+      a.download = `${cleanName}_cut_${selStart.toFixed(1)}s-${selEnd.toFixed(1)}s.wav`;
+      a.click();
+    });
+
+    // Populate target slot dropdown for direct assignment
+    function populateTargetSlotDropdown() {
+      const lines = parseScriptLines(scriptTextArea.value);
+      targetSlotSelect.innerHTML = '';
+      lines.forEach((line, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        const preview = line.text.length > 28 ? line.text.slice(0, 28) + '...' : line.text;
+        opt.textContent = `Dòng ${idx + 1}: ${line.speaker} - "${preview}"`;
+        targetSlotSelect.appendChild(opt);
+      });
+    }
+
+    assignCutToSlotBtn.addEventListener('click', () => {
+      const active = getActiveSource();
+      if (!active) return;
+      const slotIdx = parseInt(targetSlotSelect.value, 10);
+      if (isNaN(slotIdx)) return;
+
+      const sliced = sliceAudioBuffer(active.audioBuffer, selStart, selEnd);
+      const wavBlob = encodeAudioBufferToWav(sliced);
+      const clipName = `${active.name.replace(/\.[^/.]+$/, '')}_${selStart.toFixed(1)}-${selEnd.toFixed(1)}s.wav`;
+      assignMp3BlobToSlot(slotIdx, wavBlob, clipName);
+      alert(`Đã gán đoạn cắt (${(selEnd - selStart).toFixed(2)}s) vào Dòng ${slotIdx + 1} của bài nghe!`);
+    });
+
+    // --- Timeline / Stitcher Management ---
+    addClipToTimelineBtn.addEventListener('click', () => {
+      const active = getActiveSource();
+      if (!active) return;
+      const dur = selEnd - selStart;
+      if (dur <= 0.02) {
+        alert('Vui lòng kéo chọn một đoạn sóng âm có độ dài lớn hơn 0 giây.');
+        return;
+      }
+
+      timelineClips.push({
+        id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        type: 'clip',
+        label: active.name,
+        sourceId: active.id,
+        startSec: selStart,
+        endSec: selEnd,
+        durationSec: dur
+      });
+      renderTimeline();
+    });
+
+    addSilenceClipBtn.addEventListener('click', () => {
+      timelineClips.push({
+        id: 'sil_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        type: 'silence',
+        label: 'Khoảng lặng nghỉ giữa câu',
+        durationSec: 1.0
+      });
+      renderTimeline();
+    });
+
+    clearTimelineBtn.addEventListener('click', () => {
+      timelineClips = [];
+      joinedExportResult.classList.add('hidden');
+      renderTimeline();
+    });
+
+    function renderTimeline() {
+      timelineClipCount.textContent = timelineClips.length;
+      const totalSec = timelineClips.reduce((acc, c) => acc + c.durationSec, 0);
+      timelineTotalDuration.textContent = `${totalSec.toFixed(2)}s`;
+
+      const hasClips = timelineClips.length > 0;
+      playTimelineBtn.disabled = !hasClips;
+      exportJoinedWavBtn.disabled = !hasClips;
+
+      if (!hasClips) {
+        timelineClipsList.innerHTML = `
+          <div class="p-4 text-xs text-slate-500 italic text-center">
+            Chưa có đoạn âm thanh nào trong băng ghép. Hãy mở file phía trên, kéo chọn vùng sóng âm và bấm <b>"➕ Cắt đoạn chọn & Dán vào Băng ghép nối"</b>.
+          </div>
+        `;
+        return;
+      }
+
+      timelineClipsList.innerHTML = '';
+      timelineClips.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'p-2.5 bg-white flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5';
+        if (item.type === 'silence') {
+          left.innerHTML = `
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-amber-100 text-amber-900 font-bold">${idx + 1}</span>
+            <span class="font-semibold text-amber-900">⏸ Khoảng lặng (Silence)</span>
+          `;
+          const durInput = document.createElement('input');
+          durInput.type = 'number';
+          durInput.min = 0.2;
+          durInput.max = 30;
+          durInput.step = 0.2;
+          durInput.value = item.durationSec.toFixed(1);
+          durInput.className = 'w-16 win-input text-xs text-center';
+          durInput.addEventListener('change', () => {
+            item.durationSec = Math.max(0.1, parseFloat(durInput.value) || 1.0);
+            renderTimeline();
+          });
+          left.appendChild(durInput);
+          left.insertAdjacentHTML('beforeend', `<span class="text-slate-500">giây</span>`);
+        } else {
+          left.innerHTML = `
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-blue-100 text-blue-900 font-bold">${idx + 1}</span>
+            <div>
+              <div class="font-bold text-slate-800">🎵 ${item.label}</div>
+              <div class="text-[11px] text-slate-500">Đoạn từ <b>${item.startSec.toFixed(2)}s</b> → <b>${item.endSec.toFixed(2)}s</b> (Dài ${item.durationSec.toFixed(2)}s)</div>
+            </div>
+          `;
+        }
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-1.5';
+
+        if (item.type === 'clip') {
+          const playOneBtn = document.createElement('button');
+          playOneBtn.type = 'button';
+          playOneBtn.className = 'win-btn text-xs py-1 px-2';
+          playOneBtn.textContent = '▶ Nghe';
+          playOneBtn.addEventListener('click', () => {
+            const src = editorSources.find(s => s.id === item.sourceId);
+            if (src) playBufferSegment(src.audioBuffer, item.startSec, item.endSec);
+          });
+          right.appendChild(playOneBtn);
+        }
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'win-btn text-xs py-1 px-2';
+        upBtn.textContent = '↑';
+        upBtn.disabled = idx === 0;
+        upBtn.addEventListener('click', () => {
+          [timelineClips[idx - 1], timelineClips[idx]] = [timelineClips[idx], timelineClips[idx - 1]];
+          renderTimeline();
+        });
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'win-btn text-xs py-1 px-2';
+        downBtn.textContent = '↓';
+        downBtn.disabled = idx === timelineClips.length - 1;
+        downBtn.addEventListener('click', () => {
+          [timelineClips[idx + 1], timelineClips[idx]] = [timelineClips[idx], timelineClips[idx + 1]];
+          renderTimeline();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'win-btn text-xs py-1 px-2 text-red-600';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
+          timelineClips.splice(idx, 1);
+          renderTimeline();
+        });
+
+        right.appendChild(upBtn);
+        right.appendChild(downBtn);
+        right.appendChild(delBtn);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        timelineClipsList.appendChild(row);
+      });
+    }
+
+    // Build single merged AudioBuffer from timelineClips
+    function buildJoinedAudioBuffer() {
+      if (!timelineClips.length) return null;
+      const firstClip = timelineClips.find(c => c.type === 'clip');
+      const firstSrc = firstClip ? editorSources.find(s => s.id === firstClip.sourceId) : null;
+      const sampleRate = firstSrc ? firstSrc.audioBuffer.sampleRate : 44100;
+      const numChannels = firstSrc ? firstSrc.audioBuffer.numberOfChannels : 1;
+
+      const segments = [];
+      let totalFrames = 0;
+
+      for (const item of timelineClips) {
+        if (item.type === 'silence') {
+          const frames = Math.max(1, Math.round(item.durationSec * sampleRate));
+          segments.push({ type: 'silence', frames });
+          totalFrames += frames;
+        } else {
+          const src = editorSources.find(s => s.id === item.sourceId);
+          if (!src) continue;
+          const sliced = sliceAudioBuffer(src.audioBuffer, item.startSec, item.endSec);
+          segments.push({ type: 'buffer', buffer: sliced, frames: sliced.length });
+          totalFrames += sliced.length;
+        }
+      }
+
+      if (totalFrames <= 0) return null;
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const offCtx = new OfflineCtx(numChannels, totalFrames, sampleRate);
+      const outBuf = offCtx.createBuffer(numChannels, totalFrames, sampleRate);
+
+      let writeOffset = 0;
+      for (const seg of segments) {
+        if (seg.type === 'buffer') {
+          for (let c = 0; c < numChannels; c++) {
+            const srcCh = seg.buffer.getChannelData(Math.min(c, seg.buffer.numberOfChannels - 1));
+            const dstCh = outBuf.getChannelData(c);
+            for (let i = 0; i < seg.frames; i++) {
+              dstCh[writeOffset + i] = srcCh[i];
+            }
+          }
+        }
+        writeOffset += seg.frames;
+      }
+
+      return outBuf;
+    }
+
+    playTimelineBtn.addEventListener('click', () => {
+      const joinedBuf = buildJoinedAudioBuffer();
+      if (!joinedBuf) return;
+      stopTimelineBtn.disabled = false;
+      playBufferSegment(joinedBuf, 0, joinedBuf.duration);
+    });
+
+    stopTimelineBtn.addEventListener('click', () => {
+      stopEditorAudio();
+      stopTimelineBtn.disabled = true;
+    });
+
+    exportJoinedWavBtn.addEventListener('click', () => {
+      const joinedBuf = buildJoinedAudioBuffer();
+      if (!joinedBuf) return;
+
+      const wavBlob = encodeAudioBufferToWav(joinedBuf);
+      const wavUrl = URL.createObjectURL(wavBlob);
+      const baseName = (joinedFileName.value.trim() || 'Audio_Joined').replace(/[\\/:*?"<>|]/g, '_');
+
+      joinedExportResult.classList.remove('hidden');
+      const sizeMB = (wavBlob.size / (1024 * 1024)).toFixed(2);
+      joinedStatusText.textContent = `✅ Đã ghép xong ${baseName}.wav (${joinedBuf.duration.toFixed(2)}s • ${sizeMB} MB):`;
+      joinedPreviewPlayer.src = wavUrl;
+      downloadJoinedWavLink.href = wavUrl;
+      downloadJoinedWavLink.download = `${baseName}.wav`;
+    });
 
     // Initial render
     parseAndRenderRoles();
