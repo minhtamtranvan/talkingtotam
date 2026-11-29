@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>English Listening Studio | Teacher Edition V2.2 (Studio + Audio Cutter/Joiner + User Guide)</title>
+  <title>English Listening Studio | Teacher Edition V2.3 (Zoom Waveform + Scissor Drag + Joiner)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
@@ -62,13 +62,25 @@
       background-color: #eff6ff !important;
       border-left: 4px solid #2563eb;
     }
+    .wave-scroll-box {
+      overflow-x: auto;
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      position: relative;
+      user-select: none;
+    }
     canvas.waveform-canvas {
       display: block;
-      width: 100%;
-      height: 110px;
-      cursor: crosshair;
-      border-radius: 4px;
-      background: #0f172a;
+      height: 150px;
+      cursor: ew-resize;
+    }
+    .timeline-row.drag-over {
+      border-top: 3px solid #2563eb;
+      background-color: #eff6ff !important;
+    }
+    .timeline-row.dragging {
+      opacity: 0.45;
     }
     details.guide-box > summary {
       list-style: none;
@@ -86,7 +98,7 @@
     <div class="bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
       <div class="flex items-center gap-2 font-medium">
         <span class="text-blue-700 font-bold">🎙️</span>
-        <span>English Listening Studio | Teacher Edition V2.2 (Tạo bài nghe & Cắt dán âm thanh)</span>
+        <span>English Listening Studio | Teacher Edition V2.3 (Zoom sóng âm + Kéo thả cắt ghép trực quan)</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <span id="visitorCounterBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-900 font-semibold" title="Tổng số lượt giáo viên/người dùng truy cập ứng dụng">
@@ -104,17 +116,17 @@
           ENGLISH LISTENING STUDIO
         </h1>
         <div class="flex flex-wrap items-center gap-2 mt-2">
-          <button type="button" id="modeStudioBtn" class="px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#1e3a8a] text-white shadow-sm">
+          <button type="button" id="modeStudioBtn" class="px-3.5 py-1.5 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">
             🎙️ 1. Tạo bài nghe từ kịch bản
           </button>
-          <button type="button" id="modeEditorBtn" class="px-3.5 py-1.5 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">
+          <button type="button" id="modeEditorBtn" class="px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#1e3a8a] text-white shadow-sm">
             ✂️ 2. Cắt & Ghép nối âm thanh trực tuyến
           </button>
         </div>
       </div>
 
       <!-- Quick Grade Preset Bar (visible in Studio mode) -->
-      <div id="gradePresetBar" class="flex flex-wrap items-center gap-1.5 bg-white border border-slate-300 rounded-md p-1.5 text-xs">
+      <div id="gradePresetBar" class="hidden flex flex-wrap items-center gap-1.5 bg-white border border-slate-300 rounded-md p-1.5 text-xs">
         <span class="font-semibold text-slate-600 px-1.5">Cấu hình nhanh:</span>
         <button type="button" id="presetPrimaryBtn" class="win-btn py-1 px-2.5 bg-sky-50 border-sky-300 text-sky-900 font-semibold" title="Tốc độ chậm rõ (-10%), giọng học sinh cao sáng (1.25), nghỉ giữa câu 1.2s">
           🎒 Chuẩn Tiểu học
@@ -128,7 +140,7 @@
     <!-- ========================================================= -->
     <!-- VIEW 1: LISTENING STUDIO                                  -->
     <!-- ========================================================= -->
-    <div id="studioView" class="px-6 pb-6 space-y-5">
+    <div id="studioView" class="hidden px-6 pb-6 space-y-5">
       <!-- SECTION 1: Intro & Task -->
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -182,16 +194,15 @@
           <span class="text-slate-500">(cùng giọng dẫn)</span>
         </div>
 
-        <!-- Inline Guide: Section 1 -->
         <details class="guide-box border-t border-slate-100 pt-2">
           <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
             <span>💡 Hướng dẫn sử dụng Mục 1 (Lời dẫn & Nhịp nghỉ chuẩn đề thi)</span>
             <span class="text-slate-400 font-normal">— Bấm để xem chi tiết</span>
           </summary>
           <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
-            <p>• <b>Chèn lời dẫn mẫu:</b> Chọn nhanh dạng bài tập (True/False, Khoanh tròn A/B/C, Điền từ...) ở danh sách <i>"-- Chèn nhanh lời dẫn đề thi --"</i>. Nếu chỉ muốn xuất phần hội thoại mà không đọc đề bài, hãy bỏ tích ô <b>Đọc lời giới thiệu</b>.</p>
-            <p>• <b>Giọng dẫn & Tốc độ:</b> Nên chọn giọng người lớn chuẩn (như <i>Microsoft Sonia, Jenny, Libby</i>) với tốc độ <b>-8% đến -10%</b> cho Tiểu học để học sinh nghe rõ từng từ khóa.</p>
-            <p>• <b>Nhịp nghỉ chuẩn kiểm tra:</b> Đặt <b>Nghỉ sau dẫn = 4–5 giây</b> để học sinh kịp đọc lướt câu hỏi trước khi băng bắt đầu; tích <b>Nghe 2 lần</b> kèm câu chuyển tiếp <i>"Now, listen again."</i> đúng chuẩn phòng thi.</p>
+            <p>• <b>Chèn lời dẫn mẫu:</b> Chọn nhanh dạng bài tập ở danh sách <i>"-- Chèn nhanh lời dẫn đề thi --"</i>. Nếu chỉ muốn xuất phần hội thoại, hãy bỏ tích <b>Đọc lời giới thiệu</b>.</p>
+            <p>• <b>Giọng dẫn & Tốc độ:</b> Chọn giọng đọc chuẩn với tốc độ <b>-8% đến -10%</b> cho Tiểu học để học sinh nghe rõ.</p>
+            <p>• <b>Nhịp nghỉ chuẩn kiểm tra:</b> Đặt <b>Nghỉ sau dẫn = 4–5 giây</b>, tích <b>Nghe 2 lần</b> kèm câu chuyển tiếp <i>"Now, listen again."</i></p>
           </div>
         </details>
       </section>
@@ -224,23 +235,21 @@
           </div>
         </div>
 
-        <textarea id="scriptText" rows="7" class="w-full win-input text-sm leading-relaxed font-normal" placeholder="Ví dụ:&#10;Mai: Hello! I'm Mai. What's your name?&#10;Tony: Hi, Mai! My name is Tony. Nice to meet you.">Mai: Hello! I'm Mai. What's your name?
+        <textarea id="scriptText" rows="7" class="w-full win-input text-sm leading-relaxed font-normal">Mai: Hello! I'm Mai. What's your name?
 Tony: Hi, Mai! My name is Tony. How old are you?
 Mai: I'm nine years old. What about you?
 Tony: I'm nine, too. Look! That is my new school bag.
 Mai: Oh, it's very nice! What colour is it?
 Tony: It's blue and white.</textarea>
 
-        <!-- Inline Guide: Section 2 -->
         <details class="guide-box border-t border-slate-100 pt-2">
           <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
             <span>💡 Hướng dẫn sử dụng Mục 2 (Quy tắc soạn kịch bản & Nạp file Word)</span>
             <span class="text-slate-400 font-normal">— Bấm để xem chi tiết</span>
           </summary>
           <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
-            <p>• <b>Cú pháp nhận diện nhân vật:</b> Mỗi lượt thoại xuống dòng theo dạng <code>Tên nhân vật: Lời thoại tiếng Anh</code> (ví dụ: <code>Mai: Hello!</code>). Hệ thống sẽ tự động tách tên nhân vật sang Mục 3 để gán giọng riêng.</p>
-            <p>• <b>Bài độc thoại (Monologue):</b> Ghi <code>Narrator: Nội dung đoạn văn...</code> ở đầu đoạn.</p>
-            <p>• <b>Mở nhanh từ máy tính:</b> Bấm <b>📂 Mở TXT / DOCX</b> để tải trực tiếp kịch bản đã soạn sẵn trên Microsoft Word mà không cần sao chép thủ công.</p>
+            <p>• Mỗi dòng viết theo dạng <code>Tên nhân vật: Lời thoại tiếng Anh</code> (ví dụ: <code>Mai: Hello!</code>).</p>
+            <p>• Bấm <b>📂 Mở TXT / DOCX</b> để tải trực tiếp kịch bản từ file Word/Text trên máy.</p>
           </div>
         </details>
       </section>
@@ -271,10 +280,8 @@ Tony: It's blue and white.</textarea>
           </div>
         </div>
 
-        <!-- Panel 3A: Character Roles -->
         <div id="rolesPanel" class="divide-y divide-slate-200 border border-slate-200 rounded bg-slate-50/60"></div>
 
-        <!-- Panel 3B: Per-Line Local MP3 Slots -->
         <div id="mp3SlotsPanel" class="hidden space-y-3 border border-slate-200 rounded bg-slate-50/60 p-3">
           <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded p-2.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -290,19 +297,16 @@ Tony: It's blue and white.</textarea>
               Đặt tên file theo số dòng (<code>01.mp3</code>, <code>02.mp3</code>) để tự ghép theo thứ tự.
             </div>
           </div>
-
           <div id="mp3SlotsList" class="divide-y divide-slate-200 border border-slate-200 rounded bg-white"></div>
         </div>
 
-        <!-- Inline Guide: Section 3 -->
         <details class="guide-box border-t border-slate-100 pt-2">
           <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
-            <span>💡 Hướng dẫn sử dụng Mục 3 (Tạo giọng trẻ em tự nhiên & Ghép file MP3 ngoài)</span>
+            <span>💡 Hướng dẫn sử dụng Mục 3</span>
             <span class="text-slate-400 font-normal">— Bấm để xem chi tiết</span>
           </summary>
           <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
-            <p>• <b>Tab 🎭 Phân vai & Giọng TTS:</b> Chọn nhóm tuổi <b>🧒 Trẻ em (Tiểu học)</b> hoặc <b>🧑 Thiếu niên (THCS)</b> để hệ thống tự nâng cao độ giọng (Pitch 1.15–1.25) cho giống giọng học sinh thật. Bấm <b>🔊 Nghe thử</b> để kiểm tra từng nhân vật.</p>
-            <p>• <b>Tab 🎵 Khe MP3 từng câu:</b> Nếu bạn đã tải file giọng đọc chất lượng cao từ bên ngoài (như TTSFree, Google AI Studio hoặc giọng tự thu âm), hãy gắn vào từng dòng tại đây. Dòng nào có file MP3 sẽ ưu tiên phát file đó; dòng nào để trống sẽ tự động đọc bằng giọng TTS.</p>
+            <p>• Chọn <b>🧒 Trẻ em</b> hoặc <b>🧑 Thiếu niên</b> để điều chỉnh cao độ giọng phù hợp từng lứa tuổi, hoặc gắn file MP3/WAV đã cắt ở Tab 2 vào từng dòng.</p>
           </div>
         </details>
       </section>
@@ -326,14 +330,14 @@ Tony: It's blue and white.</textarea>
             <button type="button" id="stopBtn" disabled class="win-btn font-semibold px-3.5 py-2 text-red-700">
               ⏹ Dừng
             </button>
-            <button type="button" id="recordTabBtn" class="win-btn font-semibold px-3.5 py-2 bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100" title="Ghi âm trực tiếp âm thanh tab và tự động chuyển đổi sang file .WAV chuẩn">
+            <button type="button" id="recordTabBtn" class="win-btn font-semibold px-3.5 py-2 bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100">
               ⏺ TẠO & XUẤT FILE .WAV
             </button>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="font-semibold text-slate-600">Tên file:</span>
-            <input type="text" id="exportFileName" value="Listening_Test" class="win-input text-xs w-36" placeholder="Tên file xuất" />
+            <input type="text" id="exportFileName" value="Listening_Test" class="win-input text-xs w-36" />
             <span class="px-2 py-1 rounded bg-emerald-100 text-emerald-900 font-bold">.WAV (16-bit PCM)</span>
           </div>
         </div>
@@ -350,72 +354,79 @@ Tony: It's blue and white.</textarea>
             <a id="downloadWavLink" class="win-btn bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 font-semibold px-3.5 py-1.5">
               ⬇ Tải về file .WAV
             </a>
-            <a id="downloadWebmLink" class="win-btn text-xs py-1.5 px-2.5 text-slate-600" title="Bản gốc WebM">
+            <a id="downloadWebmLink" class="win-btn text-xs py-1.5 px-2.5 text-slate-600">
               ⬇ .WebM
             </a>
           </div>
         </div>
-
-        <!-- Inline Guide: Export Panel -->
-        <details class="guide-box border-t border-slate-200 pt-2">
-          <summary class="text-[11px] font-semibold text-amber-900 hover:text-amber-700 flex items-center gap-1">
-            <span>💡 Hướng dẫn xuất file .WAV chuẩn đề thi (Quan trọng)</span>
-            <span class="text-slate-500 font-normal">— Bấm để xem 3 bước xuất file</span>
-          </summary>
-          <div class="mt-2 p-2.5 rounded bg-amber-50/80 border border-amber-200 text-xs text-slate-700 space-y-1 leading-relaxed">
-            <p>• <b>Bước 1:</b> Bấm nút <b>⏺ TẠO & XUẤT FILE .WAV</b>.</p>
-            <p>• <b>Bước 2:</b> Trong cửa sổ trình duyệt hiện lên, chọn tab hiện tại (<b>English Listening Studio</b>), bật công tắc <b>"Chia sẻ âm thanh tab" (Share tab audio)</b> ở góc dưới rồi bấm <b>Chia sẻ (Share)</b>.</p>
-            <p>• <b>Bước 3:</b> Chờ hệ thống chạy hết bài nghe, file <b>.WAV (16-bit PCM)</b> sẽ tự động đóng gói để bạn tải về máy hoặc bấm <b>✂️ Đưa sang Trình cắt dán</b> để chỉnh sửa thêm.</p>
-          </div>
-        </details>
       </section>
     </div>
 
     <!-- ========================================================= -->
-    <!-- VIEW 2: AUDIO CUTTER & JOINER (CẮT DÁN ÂM THANH)          -->
+    <!-- VIEW 2: VISUAL WAVEFORM CUTTER & JOINER (V2.3 UPGRADED)    -->
     <!-- ========================================================= -->
-    <div id="editorView" class="hidden px-6 pb-6 space-y-5">
-      <!-- Top Bar: Load Audio Files into Cutter -->
+    <div id="editorView" class="px-6 pb-6 space-y-5">
+      <!-- Top Bar: Load Audio Files + Zoom Controls -->
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">A. Bàn Cắt Sóng Âm (Waveform Cutter)</h2>
-            <p class="text-[11px] text-slate-500">Tải file MP3/WAV/OGG/M4A từ máy (như file tải từ TTSFree), kéo chọn vùng sóng âm để cắt bỏ đoạn thừa hoặc trích xuất từng câu.</p>
+            <h2 class="text-sm font-bold text-slate-800">A. Bàn Cắt Sóng Âm Phóng To / Thu Nhỏ (Zoom + Kéo Kéo Cắt Tay)</h2>
+            <p class="text-[11px] text-slate-500">Kéo trực tiếp tay kéo xanh/vàng trên sóng âm để cắt sát từng tiếng nói, cuộn con lăn chuột hoặc bấm <b>+ / -</b> để phóng to từng mili-giây.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="file" id="editorFilesInput" accept="audio/*" multiple class="hidden" />
             <button type="button" id="addEditorFilesBtn" class="win-btn win-btn-primary font-semibold">
               📂 Mở file âm thanh (MP3 / WAV...)
             </button>
+            <button type="button" id="loadDemoToneBtn" class="win-btn bg-slate-100 text-xs" title="Tạo file âm thanh mẫu 4 âm tiết có khoảng nghỉ để test thao tác cắt ghép ngay">
+              🧪 Tạo file mẫu test cắt
+            </button>
           </div>
         </div>
 
         <!-- Source Audio File Selector -->
-        <div id="editorSourceBar" class="hidden flex flex-wrap items-center gap-2 bg-slate-100 border border-slate-200 rounded p-2 text-xs">
-          <span class="font-semibold text-slate-700">File đang chỉnh sửa:</span>
-          <select id="editorSourceSelect" class="win-input text-xs font-semibold min-w-[240px]"></select>
-          <span id="editorSourceInfo" class="text-slate-500"></span>
-        </div>
-
-        <!-- Waveform Canvas & Selection Controls -->
-        <div id="waveformWorkspace" class="hidden space-y-3 pt-1">
-          <div class="relative border border-slate-700 rounded overflow-hidden bg-slate-900">
-            <canvas id="waveformCanvas" class="waveform-canvas" width="900" height="110"></canvas>
+        <div id="editorSourceBar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-slate-100 border border-slate-200 rounded p-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold text-slate-700">File đang mở:</span>
+            <select id="editorSourceSelect" class="win-input text-xs font-semibold min-w-[220px]"></select>
+            <span id="editorSourceInfo" class="text-slate-500"></span>
           </div>
 
-          <!-- Fine Trim Controls -->
+          <!-- Zoom Controls -->
+          <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded px-2 py-1">
+            <span class="font-semibold text-slate-700 mr-1">🔍 Thu phóng:</span>
+            <button type="button" id="zoomOutBtn" class="win-btn py-0.5 px-2 font-bold" title="Thu nhỏ (Zoom Out)">−</button>
+            <span id="zoomLevelLabel" class="font-mono font-bold text-blue-900 min-w-[46px] text-center">1.0x</span>
+            <button type="button" id="zoomInBtn" class="win-btn py-0.5 px-2 font-bold" title="Phóng to (Zoom In)">+</button>
+            <button type="button" id="zoomFitBtn" class="win-btn py-0.5 px-2 text-[11px]" title="Vừa khít toàn bộ file">Vừa khung</button>
+          </div>
+        </div>
+
+        <!-- Scrollable Zoomable Waveform Workspace -->
+        <div id="waveformWorkspace" class="hidden space-y-3 pt-1">
+          <!-- Ruler / Hint Strip -->
+          <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-600 bg-slate-100 px-3 py-1.5 rounded border border-slate-200">
+            <span>🟢 Kéo <b>cọc xanh</b> (Đầu) • 🟡 Kéo <b>cọc vàng</b> (Cuối) • 🔵 Kéo <b>vùng xanh</b> để trượt cả khung • Kéo vùng trống để chọn mới</span>
+            <span class="font-semibold text-blue-800">Mẹo: Cuộn chuột ngang để đi tới/lui khi đang phóng to</span>
+          </div>
+
+          <div id="waveScrollBox" class="wave-scroll-box">
+            <canvas id="waveformCanvas" class="waveform-canvas" width="920" height="150"></canvas>
+          </div>
+
+          <!-- Fine Trim & Preview Bar -->
           <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded p-2.5 text-xs">
             <div class="flex flex-wrap items-center gap-3">
               <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                <span>Bắt đầu (giây):</span>
-                <input type="number" id="trimStartInput" value="0.00" min="0" step="0.05" class="w-20 win-input text-xs text-center font-mono" />
+                <span>🟢 Đầu (s):</span>
+                <input type="number" id="trimStartInput" value="0.00" min="0" step="0.02" class="w-20 win-input text-xs text-center font-mono" />
               </label>
               <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                <span>Kết thúc (giây):</span>
-                <input type="number" id="trimEndInput" value="0.00" min="0" step="0.05" class="w-20 win-input text-xs text-center font-mono" />
+                <span>🟡 Cuối (s):</span>
+                <input type="number" id="trimEndInput" value="0.00" min="0" step="0.02" class="w-20 win-input text-xs text-center font-mono" />
               </label>
-              <span id="selectionDurationText" class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-semibold">
-                Độ dài chọn: 0.00s
+              <span id="selectionDurationText" class="px-2.5 py-0.5 rounded bg-sky-100 text-sky-950 font-bold">
+                Độ dài đoạn: 0.00s
               </span>
             </div>
 
@@ -426,29 +437,28 @@ Tony: It's blue and white.</textarea>
               <button type="button" id="stopEditorPreviewBtn" class="win-btn text-red-700">
                 ⏹ Dừng
               </button>
-              <button type="button" id="trimSilentEdgesBtn" class="win-btn" title="Tự động cắt bỏ khoảng lặng thừa ở đầu và cuối đoạn chọn">
-                ✨ Cắt gọn khoảng lặng đầu/cuối
+              <button type="button" id="trimSilentEdgesBtn" class="win-btn bg-purple-50 border-purple-200 text-purple-900 font-semibold" title="Tự động kéo sát 2 đầu vào ngay tiếng nói">
+                ✨ Bám sát tiếng nói
               </button>
             </div>
           </div>
 
-          <!-- Cut & Paste Action Buttons -->
+          <!-- Paper-like Cut & Paste Buttons -->
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="addClipToTimelineBtn" class="win-btn bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 font-semibold">
-                ➕ Cắt đoạn chọn & Dán vào Băng ghép nối
+                ✂️ Cắt mảnh này & Dán vào Băng ghép
               </button>
-              <button type="button" id="deleteMiddleBtn" class="win-btn bg-amber-50 border-amber-300 text-amber-950 font-semibold" title="Xóa bỏ đoạn đang bôi xanh ở giữa và nối 2 phần còn lại">
-                ✂️ Xóa đoạn chọn ở giữa (Nối 2 đầu)
+              <button type="button" id="deleteMiddleBtn" class="win-btn bg-amber-50 border-amber-300 text-amber-950 font-semibold" title="Cắt bỏ mảnh đang chọn ở giữa và dán 2 đầu còn lại dính liền">
+                🗑️ Cắt bỏ mảnh đang chọn (Nối 2 đầu)
               </button>
-              <button type="button" id="downloadSingleCutBtn" class="win-btn font-semibold" title="Tải ngay đoạn đang chọn thành 1 file .WAV riêng">
-                ⬇ Tải riêng đoạn chọn (.WAV)
+              <button type="button" id="downloadSingleCutBtn" class="win-btn font-semibold" title="Tải riêng mảnh đã cắt thành file .WAV">
+                ⬇ Tải mảnh (.WAV)
               </button>
             </div>
 
-            <!-- Send straight to Studio Line Slot -->
             <div class="flex items-center gap-1.5 text-xs bg-sky-50 border border-sky-200 rounded px-2.5 py-1">
-              <span class="font-semibold text-sky-900">Gán nhanh vào dòng:</span>
+              <span class="font-semibold text-sky-900">Gán vào dòng:</span>
               <select id="targetSlotSelect" class="win-input text-xs py-0.5"></select>
               <button type="button" id="assignCutToSlotBtn" class="win-btn py-0.5 px-2 bg-sky-600 text-white border-sky-700 hover:bg-sky-700 font-semibold">
                 Gán
@@ -457,30 +467,29 @@ Tony: It's blue and white.</textarea>
           </div>
         </div>
 
-        <!-- Inline Guide: Waveform Cutter -->
-        <details class="guide-box border-t border-slate-100 pt-2" open>
+        <details class="guide-box border-t border-slate-100 pt-2">
           <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
-            <span>💡 Hướng dẫn cắt âm thanh trên biểu đồ sóng âm</span>
-            <span class="text-slate-400 font-normal">— Bấm để thu gọn / mở rộng</span>
+            <span>💡 Hướng dẫn cắt sóng âm trực quan như cắt giấy</span>
+            <span class="text-slate-400 font-normal">— Bấm để xem mẹo thao tác nhanh</span>
           </summary>
           <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
-            <p>• <b>Bước 1 (Mở file):</b> Bấm <b>📂 Mở file âm thanh</b> (có thể chọn nhiều file MP3/WAV cùng lúc). Biểu đồ sóng âm màu xanh sẽ hiện ra.</p>
-            <p>• <b>Bước 2 (Khoanh vùng):</b> Kéo giữ chuột trái trực tiếp trên vùng sóng âm cần lấy (hoặc gõ số giây chính xác vào ô <b>Bắt đầu / Kết thúc</b>). Bấm <b>✨ Cắt gọn khoảng lặng đầu/cuối</b> để tự động cắt sát tiếng nói.</p>
-            <p>• <b>Bước 3 (Thao tác cắt):</b> Bấm <b>➕ Cắt đoạn chọn & Dán vào Băng ghép nối</b> để đưa xuống băng ghép bên dưới; hoặc dùng <b>✂️ Xóa đoạn chọn ở giữa</b> để cắt bỏ đoạn đọc sai/thừa ở giữa file; hoặc chọn <b>Gán nhanh vào dòng → Gán</b> để đưa thẳng vào kịch bản ở Tab 1.</p>
+            <p>• <b>Phóng to để nhìn rõ từng nhịp thở/từ:</b> Bấm nút <b>+</b> (hoặc lăn con lăn chuột) để phóng to tới <b>8x–16x</b>, sau đó kéo thanh cuộn ngang tới đoạn cần cắt.</p>
+            <p>• <b>Kéo chỉnh thoải mái:</b> Kéo trực tiếp đường viền xanh lá (đầu mảnh) hoặc vàng cam (cuối mảnh), hoặc kéo hẳn vùng màu xanh dương qua trái/phải để dời khung cắt mà không cần đổi độ dài.</p>
+            <p>• <b>Cắt dán nối tiếp:</b> Mỗi lần bấm <b>✂️ Cắt mảnh này & Dán vào Băng ghép</b>, mảnh âm thanh sẽ được cắt ra và xếp nối tiếp xuống Băng ghép nối ở Mục B.</p>
           </div>
         </details>
       </section>
 
-      <!-- Timeline / Stitcher List (Băng Ghép Nối) -->
+      <!-- Timeline / Stitcher List (Băng Ghép Nối - Hỗ trợ kéo thả đổi vị trí) -->
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">B. Băng Ghép Nối Âm Thanh (<span id="timelineClipCount">0</span> đoạn • Tổng <span id="timelineTotalDuration">0.00s</span>)</h2>
-            <p class="text-[11px] text-slate-500">Sắp xếp thứ tự các đoạn đã cắt, thêm khoảng nghỉ (silence) giữa các đoạn và xuất thành một file <b>.WAV</b> hoàn chỉnh.</p>
+            <h2 class="text-sm font-bold text-slate-800">B. Băng Ghép Nối Âm Thanh (<span id="timelineClipCount">0</span> mảnh • Tổng <span id="timelineTotalDuration">0.00s</span>)</h2>
+            <p class="text-[11px] text-slate-500">Nắm kéo <b>☰</b> từng mảnh để sắp xếp lại thứ tự, chèn khoảng nghỉ giữa các câu và xuất 1 file <b>.WAV</b> hoàn chỉnh.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="addSilenceClipBtn" class="win-btn text-xs py-1.5 px-2.5 bg-slate-100 font-semibold">
-              ⏸ + Chèn khoảng lặng (1.0s)
+              ⏸ + Chèn khoảng nghỉ (1.0s)
             </button>
             <button type="button" id="clearTimelineBtn" class="win-btn text-xs py-1.5 px-2.5 text-red-600">
               🗑 Xóa băng ghép
@@ -490,7 +499,7 @@ Tony: It's blue and white.</textarea>
 
         <div id="timelineClipsList" class="divide-y divide-slate-200 border border-slate-200 rounded bg-slate-50/60">
           <div class="p-4 text-xs text-slate-500 italic text-center">
-            Chưa có đoạn âm thanh nào trong băng ghép. Hãy mở file phía trên, kéo chọn vùng sóng âm và bấm <b>"➕ Cắt đoạn chọn & Dán vào Băng ghép nối"</b>.
+            Chưa có mảnh âm thanh nào. Hãy mở file phía trên, khoanh vùng sóng âm và bấm <b>"✂️ Cắt mảnh này & Dán vào Băng ghép"</b>.
           </div>
         </div>
 
@@ -500,7 +509,7 @@ Tony: It's blue and white.</textarea>
             <button type="button" id="playTimelineBtn" disabled class="win-btn win-btn-primary font-semibold px-4 py-2">
               ▶ Nghe toàn bộ băng ghép
             </button>
-            <button type="button" id="stopTimelineBtn" disabled class="win-btn font-semibold px-3 py-2 text-red-700">
+            <button type="button" id="stopTimelineBtn" disabled class="win-btn font-semibold px-3.5 py-2 text-red-700">
               ⏹ Dừng
             </button>
           </div>
@@ -524,16 +533,14 @@ Tony: It's blue and white.</textarea>
           </a>
         </div>
 
-        <!-- Inline Guide: Timeline Stitcher -->
         <details class="guide-box border-t border-slate-100 pt-2">
           <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
-            <span>💡 Hướng dẫn ghép nối nhiều câu thoại & Xuất file hoàn chỉnh</span>
+            <span>💡 Hướng dẫn sắp xếp thứ tự & ghép nhiều mảnh</span>
             <span class="text-slate-400 font-normal">— Bấm để xem chi tiết</span>
           </summary>
           <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
-            <p>• <b>Ghép từ nhiều file khác nhau:</b> Bạn có thể mở file giọng nam ở Mục A, cắt câu 1 dán vào đây; sau đó đổi sang file giọng nữ ở ô <i>"File đang chỉnh sửa"</i>, cắt câu 2 dán nối tiếp vào đây.</p>
-            <p>• <b>Tạo nhịp nghỉ tự nhiên:</b> Bấm <b>⏸ + Chèn khoảng lặng (1.0s)</b> và nhập số giây mong muốn (ví dụ <code>1.2</code> giây giữa các câu, hoặc <code>3.0</code> giây giữa 2 lần nghe) rồi dùng nút <b>↑ / ↓</b> để di chuyển khoảng lặng vào đúng vị trí.</p>
-            <p>• <b>Xuất file:</b> Bấm <b>▶ Nghe toàn bộ băng ghép</b> để kiểm tra độ mượt, sau đó bấm <b>💾 Xuất & Tải file ghép (.WAV)</b> để lưu về máy.</p>
+            <p>• <b>Kéo thả đổi chỗ trực tiếp:</b> Giữ chuột vào biểu tượng <b>☰</b> bên trái mỗi mảnh rồi kéo lên/xuống vị trí mới (hoặc dùng nút <b>↑ / ↓</b>).</p>
+            <p>• <b>Điều chỉnh nhịp nghỉ:</b> Trong khối <b>⏸ Khoảng nghỉ</b>, sửa số giây (ví dụ <code>1.2</code> hoặc <code>3.0</code>) rồi bấm <b>💾 Xuất & Tải file ghép (.WAV)</b>.</p>
           </div>
         </details>
       </section>
@@ -570,7 +577,6 @@ Tony: It's blue and white.</textarea>
         localStorage.setItem('els_cached_visits', String(total));
         countEl.textContent = total.toLocaleString('vi-VN');
       } catch (err) {
-        // Fallback to local browser counter if offline or blocked
         let localCount = parseInt(localStorage.getItem('els_cached_visits') || '0', 10);
         if (!sessionStorage.getItem(sessionFlag)) {
           localCount += 1;
@@ -587,7 +593,7 @@ Tony: It's blue and white.</textarea>
     // =========================================================================
     let availableVoices = [];
     let characterSettings = {};
-    let lineAudioSlots = {}; // { [idx]: { url, fileName } }
+    let lineAudioSlots = {};
     let currentSlotRowEl = null;
     let lastGeneratedStudioWavBlob = null;
 
@@ -598,7 +604,6 @@ Tony: It's blue and white.</textarea>
     let mediaRecorder = null;
     let recordedChunks = [];
 
-    // Mode Switcher Elements
     const modeStudioBtn = document.getElementById('modeStudioBtn');
     const modeEditorBtn = document.getElementById('modeEditorBtn');
     const studioView = document.getElementById('studioView');
@@ -619,14 +624,13 @@ Tony: It's blue and white.</textarea>
         modeEditorBtn.className = 'px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#1e3a8a] text-white shadow-sm';
         modeStudioBtn.className = 'px-3.5 py-1.5 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100';
         populateTargetSlotDropdown();
-        drawWaveform();
+        updateCanvasSizeAndDraw();
       }
     }
 
     modeStudioBtn.addEventListener('click', () => switchMainMode('studio'));
     modeEditorBtn.addEventListener('click', () => switchMainMode('editor'));
 
-    // Encode AudioBuffer directly to 16-bit PCM WAV Blob
     function encodeAudioBufferToWav(audioBuffer) {
       const numChannels = audioBuffer.numberOfChannels;
       const sampleRate = audioBuffer.sampleRate;
@@ -959,7 +963,6 @@ Tony: It's blue and white.</textarea>
           removeBtn.type = 'button';
           removeBtn.className = 'win-btn text-xs py-1 px-2 text-red-600';
           removeBtn.textContent = '✕';
-          removeBtn.title = 'Gỡ file âm thanh, quay về đọc TTS';
           removeBtn.addEventListener('click', () => clearMp3Slot(idx));
 
           right.appendChild(badge);
@@ -1607,13 +1610,19 @@ Tony: It's blue and white.</textarea>
     recordTabBtn.addEventListener('click', recordAndPlay);
 
     // =========================================================================
-    // PART 2: ONLINE AUDIO CUTTER & JOINER (CẮT DÁN ÂM THANH TRỰC TUYẾN)
+    // PART 2: ZOOMABLE WAVEFORM CUTTER + DRAG HANDLES + DRAG-DROP JOINER
     // =========================================================================
     const editorFilesInput = document.getElementById('editorFilesInput');
     const addEditorFilesBtn = document.getElementById('addEditorFilesBtn');
+    const loadDemoToneBtn = document.getElementById('loadDemoToneBtn');
     const editorSourceBar = document.getElementById('editorSourceBar');
     const editorSourceSelect = document.getElementById('editorSourceSelect');
     const editorSourceInfo = document.getElementById('editorSourceInfo');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomFitBtn = document.getElementById('zoomFitBtn');
+    const zoomLevelLabel = document.getElementById('zoomLevelLabel');
+    const waveScrollBox = document.getElementById('waveScrollBox');
     const waveformWorkspace = document.getElementById('waveformWorkspace');
     const waveformCanvas = document.getElementById('waveformCanvas');
     const trimStartInput = document.getElementById('trimStartInput');
@@ -1643,42 +1652,55 @@ Tony: It's blue and white.</textarea>
     const joinedPreviewPlayer = document.getElementById('joinedPreviewPlayer');
     const downloadJoinedWavLink = document.getElementById('downloadJoinedWavLink');
 
-    // Editor state
-    let editorSources = []; // [{ id, name, audioBuffer, peaks }]
+    let editorSources = []; // [{ id, name, audioBuffer, minPeaks, maxPeaks }]
     let activeSourceId = null;
-    let selStart = 0; // seconds
-    let selEnd = 0;   // seconds
-    let isDraggingWave = false;
-    let dragAnchorSec = 0;
+    let zoomLevel = 1; // 1 to 16
+    let selStart = 0;
+    let selEnd = 0;
+
+    // Drag modes on waveform: null | 'start' | 'end' | 'move' | 'new'
+    let waveDragMode = null;
+    let waveDragStartSec = 0;
+    let waveOrigStart = 0;
+    let waveOrigEnd = 0;
+
     let editorPlayheadSec = null;
     let editorPlaybackCtx = null;
     let editorPlaybackSource = null;
     let editorPlayheadRaf = null;
 
-    // Timeline clips: [{ id, type: 'clip'|'silence', label, sourceId, startSec, endSec, durationSec }]
     let timelineClips = [];
+    let draggedTimelineIndex = null;
 
     function getActiveSource() {
       return editorSources.find(s => s.id === activeSourceId) || null;
     }
 
-    function computeWaveformPeaks(audioBuffer, numBuckets = 900) {
-      const channelData = audioBuffer.getChannelData(0);
-      const totalSamples = channelData.length;
-      const blockSize = Math.max(1, Math.floor(totalSamples / numBuckets));
-      const peaks = new Float32Array(numBuckets);
+    // High-resolution min/max envelope so zooming in stays sharp
+    function computeHighResEnvelope(audioBuffer, buckets = 4800) {
+      const ch0 = audioBuffer.getChannelData(0);
+      const total = ch0.length;
+      const step = Math.max(1, Math.floor(total / buckets));
+      const len = Math.ceil(total / step);
+      const minPeaks = new Float32Array(len);
+      const maxPeaks = new Float32Array(len);
 
-      for (let i = 0; i < numBuckets; i++) {
-        const start = i * blockSize;
-        const end = Math.min(totalSamples, start + blockSize);
-        let maxVal = 0;
-        for (let j = start; j < end; j++) {
-          const v = Math.abs(channelData[j]);
-          if (v > maxVal) maxVal = v;
+      for (let i = 0; i < len; i++) {
+        const s = i * step;
+        const e = Math.min(total, s + step);
+        let mn = 1, mx = -1;
+        for (let c = 0; c < audioBuffer.numberOfChannels; c++) {
+          const data = audioBuffer.getChannelData(c);
+          for (let j = s; j < e; j++) {
+            const v = data[j];
+            if (v < mn) mn = v;
+            if (v > mx) mx = v;
+          }
         }
-        peaks[i] = maxVal;
+        minPeaks[i] = mn;
+        maxPeaks[i] = mx;
       }
-      return peaks;
+      return { minPeaks, maxPeaks };
     }
 
     async function loadBlobIntoEditor(blob, fileName) {
@@ -1689,11 +1711,44 @@ Tony: It's blue and white.</textarea>
       await tempCtx.close();
 
       const id = 'src_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const peaks = computeWaveformPeaks(audioBuffer, 900);
-      editorSources.push({ id, name: fileName, audioBuffer, peaks });
+      const { minPeaks, maxPeaks } = computeHighResEnvelope(audioBuffer, 4800);
+      editorSources.push({ id, name: fileName, audioBuffer, minPeaks, maxPeaks });
 
+      zoomLevel = 1;
       refreshEditorSourceDropdown(id);
     }
+
+    // Generate a 4-syllable sample audio buffer for quick testing
+    loadDemoToneBtn.addEventListener('click', () => {
+      const sr = 22050;
+      const totalDur = 6.0;
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const offCtx = new OfflineCtx(1, Math.floor(sr * totalDur), sr);
+      const buf = offCtx.createBuffer(1, Math.floor(sr * totalDur), sr);
+      const data = buf.getChannelData(0);
+
+      const syllables = [
+        { start: 0.4, end: 1.1, freq: 330 },
+        { start: 1.6, end: 2.4, freq: 440 },
+        { start: 3.1, end: 3.8, freq: 523.25 },
+        { start: 4.4, end: 5.3, freq: 392 }
+      ];
+      for (let i = 0; i < data.length; i++) {
+        const t = i / sr;
+        for (const syl of syllables) {
+          if (t >= syl.start && t <= syl.end) {
+            const env = Math.sin(Math.PI * ((t - syl.start) / (syl.end - syl.start)));
+            data[i] = Math.sin(2 * Math.PI * syl.freq * t) * 0.65 * env;
+          }
+        }
+      }
+
+      const id = 'demo_' + Date.now();
+      const { minPeaks, maxPeaks } = computeHighResEnvelope(buf, 4800);
+      editorSources.push({ id, name: 'Mau_4_Am_Tiet.wav', audioBuffer: buf, minPeaks, maxPeaks });
+      zoomLevel = 1;
+      refreshEditorSourceDropdown(id);
+    });
 
     function refreshEditorSourceDropdown(selectId) {
       editorSourceSelect.innerHTML = '';
@@ -1716,11 +1771,11 @@ Tony: It's blue and white.</textarea>
       if (active) {
         editorSourceBar.classList.remove('hidden');
         waveformWorkspace.classList.remove('hidden');
-        editorSourceInfo.textContent = `• ${active.audioBuffer.sampleRate} Hz • ${active.audioBuffer.numberOfChannels} kênh • Tổng ${active.audioBuffer.duration.toFixed(2)} giây`;
+        editorSourceInfo.textContent = `• ${active.audioBuffer.sampleRate} Hz • Tổng ${active.audioBuffer.duration.toFixed(2)}s`;
         selStart = 0;
         selEnd = Number(active.audioBuffer.duration.toFixed(2));
         syncSelectionInputs();
-        drawWaveform();
+        updateCanvasSizeAndDraw();
       }
     }
 
@@ -1729,11 +1784,12 @@ Tony: It's blue and white.</textarea>
       activeSourceId = editorSourceSelect.value;
       const active = getActiveSource();
       if (active) {
-        editorSourceInfo.textContent = `• ${active.audioBuffer.sampleRate} Hz • ${active.audioBuffer.numberOfChannels} kênh • Tổng ${active.audioBuffer.duration.toFixed(2)} giây`;
+        editorSourceInfo.textContent = `• ${active.audioBuffer.sampleRate} Hz • Tổng ${active.audioBuffer.duration.toFixed(2)}s`;
         selStart = 0;
         selEnd = Number(active.audioBuffer.duration.toFixed(2));
+        zoomLevel = 1;
         syncSelectionInputs();
-        drawWaveform();
+        updateCanvasSizeAndDraw();
       }
     });
 
@@ -1745,10 +1801,44 @@ Tony: It's blue and white.</textarea>
         try {
           await loadBlobIntoEditor(f, f.name);
         } catch (err) {
-          alert(`Không thể giải mã tệp "${f.name}". Vui lòng chọn tệp âm thanh hợp lệ.`);
+          alert(`Không thể đọc tệp âm thanh "${f.name}".`);
         }
       }
       editorFilesInput.value = '';
+    });
+
+    function setZoom(newZoom) {
+      zoomLevel = Math.max(1, Math.min(16, Number(newZoom.toFixed(1))));
+      zoomLevelLabel.textContent = `${zoomLevel}x`;
+      updateCanvasSizeAndDraw();
+    }
+
+    zoomInBtn.addEventListener('click', () => setZoom(zoomLevel * 1.5));
+    zoomOutBtn.addEventListener('click', () => setZoom(zoomLevel / 1.5));
+    zoomFitBtn.addEventListener('click', () => {
+      setZoom(1);
+      waveScrollBox.scrollLeft = 0;
+    });
+
+    // Ctrl / wheel zoom on waveform
+    waveScrollBox.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.altKey) {
+        e.preventDefault();
+        setZoom(e.deltaY < 0 ? zoomLevel * 1.25 : zoomLevel / 1.25);
+      }
+    }, { passive: false });
+
+    function updateCanvasSizeAndDraw() {
+      const baseWidth = Math.max(680, waveScrollBox.clientWidth || 880);
+      waveformCanvas.width = Math.round(baseWidth * zoomLevel);
+      waveformCanvas.height = 150;
+      drawWaveform();
+    }
+
+    window.addEventListener('resize', () => {
+      if (!editorView.classList.contains('hidden')) {
+        updateCanvasSizeAndDraw();
+      }
     });
 
     function syncSelectionInputs() {
@@ -1764,7 +1854,7 @@ Tony: It's blue and white.</textarea>
       }
       trimStartInput.value = selStart.toFixed(2);
       trimEndInput.value = selEnd.toFixed(2);
-      selectionDurationText.textContent = `Độ dài chọn: ${(selEnd - selStart).toFixed(2)}s`;
+      selectionDurationText.textContent = `Độ dài đoạn: ${(selEnd - selStart).toFixed(2)}s`;
     }
 
     trimStartInput.addEventListener('change', () => {
@@ -1786,87 +1876,164 @@ Tony: It's blue and white.</textarea>
       const h = waveformCanvas.height;
 
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#0b1120';
       ctx.fillRect(0, 0, w, h);
 
       if (!active) return;
       const dur = active.audioBuffer.duration;
       if (dur <= 0) return;
 
-      // Selected region highlight
-      const startX = (selStart / dur) * w;
-      const endX = (selEnd / dur) * w;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.fillRect(startX, 0, Math.max(2, endX - startX), h);
-
-      // Center line
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-      ctx.beginPath();
-      ctx.moveTo(0, h / 2);
-      ctx.lineTo(w, h / 2);
-      ctx.stroke();
-
-      // Waveform bars
-      const peaks = active.peaks;
-      const barW = w / peaks.length;
-      for (let i = 0; i < peaks.length; i++) {
-        const x = i * barW;
-        const barH = Math.max(2, peaks[i] * (h * 0.86));
-        const inSelection = x >= startX && x <= endX;
-        ctx.fillStyle = inSelection ? '#38bdf8' : '#64748b';
-        ctx.fillRect(x, (h - barH) / 2, Math.max(1, barW - 0.3), barH);
+      // Time ruler ticks at top
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px monospace';
+      const tickIntervalSec = zoomLevel >= 6 ? 0.25 : (zoomLevel >= 2.5 ? 0.5 : 1);
+      for (let t = 0; t <= dur; t += tickIntervalSec) {
+        const x = (t / dur) * w;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.beginPath();
+        ctx.moveTo(x, 14);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+        ctx.fillText(`${t.toFixed(tickIntervalSec < 1 ? 2 : 0)}s`, x + 3, 11);
       }
 
-      // Start & End handles
+      // Center zero axis
+      const midY = 16 + (h - 16) / 2;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(w, midY);
+      ctx.stroke();
+
+      const startX = (selStart / dur) * w;
+      const endX = (selEnd / dur) * w;
+
+      // Dim outside cut region like "unwanted paper"
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+      ctx.fillRect(0, 14, Math.max(0, startX), h - 14);
+      ctx.fillRect(Math.min(w, endX), 14, Math.max(0, w - endX), h - 14);
+
+      // Selected cut region highlight
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.20)';
+      ctx.fillRect(startX, 14, Math.max(1, endX - startX), h - 14);
+
+      // Envelope bars
+      const { minPeaks, maxPeaks } = active;
+      const ampScale = ((h - 24) / 2);
+      for (let px = 0; px < w; px += 2) {
+        const idx0 = Math.floor((px / w) * minPeaks.length);
+        const idx1 = Math.min(minPeaks.length - 1, Math.floor(((px + 2) / w) * minPeaks.length));
+        let mn = 0, mx = 0;
+        for (let k = idx0; k <= idx1; k++) {
+          if (minPeaks[k] < mn) mn = minPeaks[k];
+          if (maxPeaks[k] > mx) mx = maxPeaks[k];
+        }
+        const yTop = midY - Math.max(0.03, mx) * ampScale;
+        const yBot = midY - Math.min(-0.03, mn) * ampScale;
+        const inSel = px >= startX && px <= endX;
+        ctx.fillStyle = inSel ? '#38bdf8' : '#64748b';
+        ctx.fillRect(px, yTop, 1.5, Math.max(2, yBot - yTop));
+      }
+
+      // Start scissor handle (Green)
       ctx.fillStyle = '#22c55e';
-      ctx.fillRect(startX - 1, 0, 2.5, h);
+      ctx.fillRect(startX - 1.5, 14, 3, h - 14);
+      ctx.beginPath();
+      ctx.arc(startX, 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // End scissor handle (Amber)
       ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(endX - 1, 0, 2.5, h);
+      ctx.fillRect(endX - 1.5, 14, 3, h - 14);
+      ctx.beginPath();
+      ctx.arc(endX, 22, 6, 0, Math.PI * 2);
+      ctx.fill();
 
       // Playhead
       if (editorPlayheadSec !== null && editorPlayheadSec >= 0 && editorPlayheadSec <= dur) {
         const px = (editorPlayheadSec / dur) * w;
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(px - 1, 0, 2, h);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px, 14);
+        ctx.lineTo(px, h);
+        ctx.stroke();
+        ctx.lineWidth = 1;
       }
     }
 
-    // Mouse drag on waveform to select range
+    function getSecFromCanvasEvent(e) {
+      const active = getActiveSource();
+      const rect = waveformCanvas.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      return ratio * active.audioBuffer.duration;
+    }
+
     waveformCanvas.addEventListener('mousedown', (e) => {
       const active = getActiveSource();
       if (!active) return;
+      const dur = active.audioBuffer.duration;
       const rect = waveformCanvas.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      dragAnchorSec = ratio * active.audioBuffer.duration;
-      selStart = dragAnchorSec;
-      selEnd = dragAnchorSec;
-      isDraggingWave = true;
-      syncSelectionInputs();
-      drawWaveform();
+      const clickX = e.clientX - rect.left;
+      const startX = (selStart / dur) * rect.width;
+      const endX = (selEnd / dur) * rect.width;
+      const clickSec = getSecFromCanvasEvent(e);
+
+      const handleHitPx = 12;
+      if (Math.abs(clickX - startX) <= handleHitPx) {
+        waveDragMode = 'start';
+      } else if (Math.abs(clickX - endX) <= handleHitPx) {
+        waveDragMode = 'end';
+      } else if (clickX > startX + handleHitPx && clickX < endX - handleHitPx) {
+        waveDragMode = 'move';
+        waveDragStartSec = clickSec;
+        waveOrigStart = selStart;
+        waveOrigEnd = selEnd;
+      } else {
+        waveDragMode = 'new';
+        waveDragStartSec = clickSec;
+        selStart = clickSec;
+        selEnd = clickSec;
+        syncSelectionInputs();
+        drawWaveform();
+      }
     });
 
     window.addEventListener('mousemove', (e) => {
-      if (!isDraggingWave) return;
+      if (!waveDragMode) return;
       const active = getActiveSource();
       if (!active) return;
-      const rect = waveformCanvas.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const curSec = ratio * active.audioBuffer.duration;
-      selStart = Math.min(dragAnchorSec, curSec);
-      selEnd = Math.max(dragAnchorSec, curSec);
+      const dur = active.audioBuffer.duration;
+      const curSec = getSecFromCanvasEvent(e);
+
+      if (waveDragMode === 'start') {
+        selStart = Math.max(0, Math.min(selEnd - 0.04, curSec));
+      } else if (waveDragMode === 'end') {
+        selEnd = Math.min(dur, Math.max(selStart + 0.04, curSec));
+      } else if (waveDragMode === 'move') {
+        const span = waveOrigEnd - waveOrigStart;
+        let nextStart = waveOrigStart + (curSec - waveDragStartSec);
+        nextStart = Math.max(0, Math.min(dur - span, nextStart));
+        selStart = nextStart;
+        selEnd = nextStart + span;
+      } else if (waveDragMode === 'new') {
+        selStart = Math.min(waveDragStartSec, curSec);
+        selEnd = Math.max(waveDragStartSec, curSec);
+      }
+
       syncSelectionInputs();
       drawWaveform();
     });
 
     window.addEventListener('mouseup', () => {
-      if (isDraggingWave) {
-        isDraggingWave = false;
+      if (waveDragMode) {
         const active = getActiveSource();
-        if (active && Math.abs(selEnd - selStart) < 0.04) {
-          selEnd = Number(active.audioBuffer.duration.toFixed(2));
+        if (waveDragMode === 'new' && active && Math.abs(selEnd - selStart) < 0.03) {
+          selEnd = Math.min(active.audioBuffer.duration, Number((selStart + 1.0).toFixed(2)));
           syncSelectionInputs();
           drawWaveform();
         }
+        waveDragMode = null;
       }
     });
 
@@ -1925,7 +2092,6 @@ Tony: It's blue and white.</textarea>
 
     stopEditorPreviewBtn.addEventListener('click', stopEditorAudio);
 
-    // Trim leading & trailing silence within current selection
     trimSilentEdgesBtn.addEventListener('click', () => {
       const active = getActiveSource();
       if (!active) return;
@@ -1946,14 +2112,13 @@ Tony: It's blue and white.</textarea>
       }
 
       if (lastLoud > firstLoud) {
-        selStart = Math.max(0, (firstLoud / sr) - 0.04);
-        selEnd = Math.min(buf.duration, (lastLoud / sr) + 0.06);
+        selStart = Math.max(0, (firstLoud / sr) - 0.03);
+        selEnd = Math.min(buf.duration, (lastLoud / sr) + 0.05);
         syncSelectionInputs();
         drawWaveform();
       }
     });
 
-    // Extract AudioBuffer slice
     function sliceAudioBuffer(audioBuffer, startSec, endSec) {
       const sr = audioBuffer.sampleRate;
       const numChannels = audioBuffer.numberOfChannels;
@@ -1975,7 +2140,6 @@ Tony: It's blue and white.</textarea>
       return newBuf;
     }
 
-    // Delete middle selection and join left + right into a new source
     deleteMiddleBtn.addEventListener('click', () => {
       const active = getActiveSource();
       if (!active) return;
@@ -1990,7 +2154,7 @@ Tony: It's blue and white.</textarea>
       const newLen = leftLen + rightLen;
 
       if (newLen <= 100) {
-        alert('Không thể xóa toàn bộ file âm thanh.');
+        alert('Không thể cắt bỏ toàn bộ file âm thanh.');
         return;
       }
 
@@ -2001,22 +2165,19 @@ Tony: It's blue and white.</textarea>
       for (let c = 0; c < numChannels; c++) {
         const srcData = buf.getChannelData(c);
         const dstData = joinedBuf.getChannelData(c);
-        for (let i = 0; i < leftLen; i++) {
-          dstData[i] = srcData[i];
-        }
-        for (let j = 0; j < rightLen; j++) {
-          dstData[leftLen + j] = srcData[cutEndFrame + j];
-        }
+        for (let i = 0; i < leftLen; i++) dstData[i] = srcData[i];
+        for (let j = 0; j < rightLen; j++) dstData[leftLen + j] = srcData[cutEndFrame + j];
       }
 
       active.audioBuffer = joinedBuf;
-      active.peaks = computeWaveformPeaks(joinedBuf, 900);
+      const env = computeHighResEnvelope(joinedBuf, 4800);
+      active.minPeaks = env.minPeaks;
+      active.maxPeaks = env.maxPeaks;
       selStart = Math.min(selStart, joinedBuf.duration);
       selEnd = Number(joinedBuf.duration.toFixed(2));
       refreshEditorSourceDropdown(active.id);
     });
 
-    // Download single cut selection as WAV
     downloadSingleCutBtn.addEventListener('click', () => {
       const active = getActiveSource();
       if (!active) return;
@@ -2030,7 +2191,6 @@ Tony: It's blue and white.</textarea>
       a.click();
     });
 
-    // Populate target slot dropdown for direct assignment
     function populateTargetSlotDropdown() {
       const lines = parseScriptLines(scriptTextArea.value);
       targetSlotSelect.innerHTML = '';
@@ -2053,16 +2213,16 @@ Tony: It's blue and white.</textarea>
       const wavBlob = encodeAudioBufferToWav(sliced);
       const clipName = `${active.name.replace(/\.[^/.]+$/, '')}_${selStart.toFixed(1)}-${selEnd.toFixed(1)}s.wav`;
       assignMp3BlobToSlot(slotIdx, wavBlob, clipName);
-      alert(`Đã gán đoạn cắt (${(selEnd - selStart).toFixed(2)}s) vào Dòng ${slotIdx + 1} của bài nghe!`);
+      alert(`Đã gán mảnh cắt (${(selEnd - selStart).toFixed(2)}s) vào Dòng ${slotIdx + 1}!`);
     });
 
-    // --- Timeline / Stitcher Management ---
+    // --- Timeline / Stitcher with HTML5 Drag & Drop ---
     addClipToTimelineBtn.addEventListener('click', () => {
       const active = getActiveSource();
       if (!active) return;
       const dur = selEnd - selStart;
       if (dur <= 0.02) {
-        alert('Vui lòng kéo chọn một đoạn sóng âm có độ dài lớn hơn 0 giây.');
+        alert('Vui lòng chọn vùng sóng âm có độ dài lớn hơn 0 giây.');
         return;
       }
 
@@ -2082,7 +2242,7 @@ Tony: It's blue and white.</textarea>
       timelineClips.push({
         id: 'sil_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         type: 'silence',
-        label: 'Khoảng lặng nghỉ giữa câu',
+        label: 'Khoảng nghỉ giữa câu',
         durationSec: 1.0
       });
       renderTimeline();
@@ -2106,7 +2266,7 @@ Tony: It's blue and white.</textarea>
       if (!hasClips) {
         timelineClipsList.innerHTML = `
           <div class="p-4 text-xs text-slate-500 italic text-center">
-            Chưa có đoạn âm thanh nào trong băng ghép. Hãy mở file phía trên, kéo chọn vùng sóng âm và bấm <b>"➕ Cắt đoạn chọn & Dán vào Băng ghép nối"</b>.
+            Chưa có mảnh âm thanh nào. Hãy mở file phía trên, khoanh vùng sóng âm và bấm <b>"✂️ Cắt mảnh này & Dán vào Băng ghép"</b>.
           </div>
         `;
         return;
@@ -2115,15 +2275,55 @@ Tony: It's blue and white.</textarea>
       timelineClipsList.innerHTML = '';
       timelineClips.forEach((item, idx) => {
         const row = document.createElement('div');
-        row.className = 'p-2.5 bg-white flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50';
+        row.draggable = true;
+        row.className = 'timeline-row p-2.5 bg-white flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50 transition';
+
+        row.addEventListener('dragstart', (e) => {
+          draggedTimelineIndex = idx;
+          row.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        row.addEventListener('dragend', () => {
+          draggedTimelineIndex = null;
+          row.classList.remove('dragging');
+          document.querySelectorAll('.timeline-row').forEach(r => r.classList.remove('drag-over'));
+        });
+
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          row.classList.add('drag-over');
+        });
+
+        row.addEventListener('dragleave', () => {
+          row.classList.remove('drag-over');
+        });
+
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('drag-over');
+          if (draggedTimelineIndex === null || draggedTimelineIndex === idx) return;
+          const [moved] = timelineClips.splice(draggedTimelineIndex, 1);
+          timelineClips.splice(idx, 0, moved);
+          draggedTimelineIndex = null;
+          renderTimeline();
+        });
 
         const left = document.createElement('div');
         left.className = 'flex items-center gap-2.5';
+
+        const dragGrip = document.createElement('span');
+        dragGrip.className = 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 font-bold px-1 text-sm';
+        dragGrip.title = 'Kéo thả để đổi vị trí mảnh này';
+        dragGrip.textContent = '☰';
+        left.appendChild(dragGrip);
+
         if (item.type === 'silence') {
-          left.innerHTML = `
+          left.insertAdjacentHTML('beforeend', `
             <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-amber-100 text-amber-900 font-bold">${idx + 1}</span>
-            <span class="font-semibold text-amber-900">⏸ Khoảng lặng (Silence)</span>
-          `;
+            <span class="font-semibold text-amber-900">⏸ Khoảng nghỉ</span>
+          `);
           const durInput = document.createElement('input');
           durInput.type = 'number';
           durInput.min = 0.2;
@@ -2138,13 +2338,13 @@ Tony: It's blue and white.</textarea>
           left.appendChild(durInput);
           left.insertAdjacentHTML('beforeend', `<span class="text-slate-500">giây</span>`);
         } else {
-          left.innerHTML = `
+          left.insertAdjacentHTML('beforeend', `
             <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-blue-100 text-blue-900 font-bold">${idx + 1}</span>
             <div>
               <div class="font-bold text-slate-800">🎵 ${item.label}</div>
-              <div class="text-[11px] text-slate-500">Đoạn từ <b>${item.startSec.toFixed(2)}s</b> → <b>${item.endSec.toFixed(2)}s</b> (Dài ${item.durationSec.toFixed(2)}s)</div>
+              <div class="text-[11px] text-slate-500">Từ <b>${item.startSec.toFixed(2)}s</b> → <b>${item.endSec.toFixed(2)}s</b> (Dài ${item.durationSec.toFixed(2)}s)</div>
             </div>
-          `;
+          `);
         }
 
         const right = document.createElement('div');
@@ -2201,7 +2401,6 @@ Tony: It's blue and white.</textarea>
       });
     }
 
-    // Build single merged AudioBuffer from timelineClips
     function buildJoinedAudioBuffer() {
       if (!timelineClips.length) return null;
       const firstClip = timelineClips.find(c => c.type === 'clip');
@@ -2276,8 +2475,8 @@ Tony: It's blue and white.</textarea>
       downloadJoinedWavLink.download = `${baseName}.wav`;
     });
 
-    // Initial render
     parseAndRenderRoles();
+    updateCanvasSizeAndDraw();
   </script>
 </body>
 </html>
