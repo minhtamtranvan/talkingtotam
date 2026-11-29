@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>English Listening Studio | Teacher Edition V2.1 (Studio + Audio Cutter/Joiner)</title>
+  <title>English Listening Studio | Teacher Edition V2.2 (Studio + Audio Cutter/Joiner + User Guide)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
@@ -70,17 +70,29 @@
       border-radius: 4px;
       background: #0f172a;
     }
+    details.guide-box > summary {
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+    }
+    details.guide-box > summary::-webkit-details-marker {
+      display: none;
+    }
   </style>
 </head>
 <body class="p-3 md:p-6">
   <div class="max-w-5xl mx-auto bg-[#f8fafc] border border-slate-300 rounded-lg shadow-lg overflow-hidden">
-    <!-- Title Bar -->
-    <div class="bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-600">
+    <!-- Title Bar with Visitor Counter -->
+    <div class="bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
       <div class="flex items-center gap-2 font-medium">
         <span class="text-blue-700 font-bold">🎙️</span>
-        <span>English Listening Studio | Teacher Edition V2.1 (Tạo bài nghe & Cắt dán âm thanh)</span>
+        <span>English Listening Studio | Teacher Edition V2.2 (Tạo bài nghe & Cắt dán âm thanh)</span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="visitorCounterBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-900 font-semibold" title="Tổng số lượt giáo viên/người dùng truy cập ứng dụng">
+          <span>👥 Lượt truy cập:</span>
+          <span id="visitorCountValue" class="font-bold">...</span>
+        </span>
         <span id="voiceStatusBadge" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Đang tải giọng đọc...</span>
       </div>
     </div>
@@ -169,6 +181,19 @@
           <input type="text" id="transitionText" value="Now, listen again." class="win-input text-xs w-56" />
           <span class="text-slate-500">(cùng giọng dẫn)</span>
         </div>
+
+        <!-- Inline Guide: Section 1 -->
+        <details class="guide-box border-t border-slate-100 pt-2">
+          <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
+            <span>💡 Hướng dẫn sử dụng Mục 1 (Lời dẫn & Nhịp nghỉ chuẩn đề thi)</span>
+            <span class="text-slate-400 font-normal">— Bấm để xem chi tiết</span>
+          </summary>
+          <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
+            <p>• <b>Chèn lời dẫn mẫu:</b> Chọn nhanh dạng bài tập (True/False, Khoanh tròn A/B/C, Điền từ...) ở danh sách <i>"-- Chèn nhanh lời dẫn đề thi --"</i>. Nếu chỉ muốn xuất phần hội thoại mà không đọc đề bài, hãy bỏ tích ô <b>Đọc lời giới thiệu</b>.</p>
+            <p>• <b>Giọng dẫn & Tốc độ:</b> Nên chọn giọng người lớn chuẩn (như <i>Microsoft Sonia, Jenny, Libby</i>) với tốc độ <b>-8% đến -10%</b> cho Tiểu học để học sinh nghe rõ từng từ khóa.</p>
+            <p>• <b>Nhịp nghỉ chuẩn kiểm tra:</b> Đặt <b>Nghỉ sau dẫn = 4–5 giây</b> để học sinh kịp đọc lướt câu hỏi trước khi băng bắt đầu; tích <b>Nghe 2 lần</b> kèm câu chuyển tiếp <i>"Now, listen again."</i> đúng chuẩn phòng thi.</p>
+          </div>
+        </details>
       </section>
 
       <!-- SECTION 2: Script & Sample Library -->
@@ -205,6 +230,19 @@ Mai: I'm nine years old. What about you?
 Tony: I'm nine, too. Look! That is my new school bag.
 Mai: Oh, it's very nice! What colour is it?
 Tony: It's blue and white.</textarea>
+
+        <!-- Inline Guide: Section 2 -->
+        <details class="guide-box border-t border-slate-100 pt-2">
+          <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
+            <span>💡 Hướng dẫn sử dụng Mục 2 (Quy tắc soạn kịch bản & Nạp file Word)</span>
+            <span class="text-slate-400 font-normal">— Bấm để xem chi tiết</span>
+          </summary>
+          <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
+            <p>• <b>Cú pháp nhận diện nhân vật:</b> Mỗi lượt thoại xuống dòng theo dạng <code>Tên nhân vật: Lời thoại tiếng Anh</code> (ví dụ: <code>Mai: Hello!</code>). Hệ thống sẽ tự động tách tên nhân vật sang Mục 3 để gán giọng riêng.</p>
+            <p>• <b>Bài độc thoại (Monologue):</b> Ghi <code>Narrator: Nội dung đoạn văn...</code> ở đầu đoạn.</p>
+            <p>• <b>Mở nhanh từ máy tính:</b> Bấm <b>📂 Mở TXT / DOCX</b> để tải trực tiếp kịch bản đã soạn sẵn trên Microsoft Word mà không cần sao chép thủ công.</p>
+          </div>
+        </details>
       </section>
 
       <!-- SECTION 3: Role Assignment & Local MP3 Audio Slots -->
@@ -255,6 +293,18 @@ Tony: It's blue and white.</textarea>
 
           <div id="mp3SlotsList" class="divide-y divide-slate-200 border border-slate-200 rounded bg-white"></div>
         </div>
+
+        <!-- Inline Guide: Section 3 -->
+        <details class="guide-box border-t border-slate-100 pt-2">
+          <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
+            <span>💡 Hướng dẫn sử dụng Mục 3 (Tạo giọng trẻ em tự nhiên & Ghép file MP3 ngoài)</span>
+            <span class="text-slate-400 font-normal">— Bấm để xem chi tiết</span>
+          </summary>
+          <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
+            <p>• <b>Tab 🎭 Phân vai & Giọng TTS:</b> Chọn nhóm tuổi <b>🧒 Trẻ em (Tiểu học)</b> hoặc <b>🧑 Thiếu niên (THCS)</b> để hệ thống tự nâng cao độ giọng (Pitch 1.15–1.25) cho giống giọng học sinh thật. Bấm <b>🔊 Nghe thử</b> để kiểm tra từng nhân vật.</p>
+            <p>• <b>Tab 🎵 Khe MP3 từng câu:</b> Nếu bạn đã tải file giọng đọc chất lượng cao từ bên ngoài (như TTSFree, Google AI Studio hoặc giọng tự thu âm), hãy gắn vào từng dòng tại đây. Dòng nào có file MP3 sẽ ưu tiên phát file đó; dòng nào để trống sẽ tự động đọc bằng giọng TTS.</p>
+          </div>
+        </details>
       </section>
 
       <!-- Live Playback Monitor -->
@@ -305,6 +355,19 @@ Tony: It's blue and white.</textarea>
             </a>
           </div>
         </div>
+
+        <!-- Inline Guide: Export Panel -->
+        <details class="guide-box border-t border-slate-200 pt-2">
+          <summary class="text-[11px] font-semibold text-amber-900 hover:text-amber-700 flex items-center gap-1">
+            <span>💡 Hướng dẫn xuất file .WAV chuẩn đề thi (Quan trọng)</span>
+            <span class="text-slate-500 font-normal">— Bấm để xem 3 bước xuất file</span>
+          </summary>
+          <div class="mt-2 p-2.5 rounded bg-amber-50/80 border border-amber-200 text-xs text-slate-700 space-y-1 leading-relaxed">
+            <p>• <b>Bước 1:</b> Bấm nút <b>⏺ TẠO & XUẤT FILE .WAV</b>.</p>
+            <p>• <b>Bước 2:</b> Trong cửa sổ trình duyệt hiện lên, chọn tab hiện tại (<b>English Listening Studio</b>), bật công tắc <b>"Chia sẻ âm thanh tab" (Share tab audio)</b> ở góc dưới rồi bấm <b>Chia sẻ (Share)</b>.</p>
+            <p>• <b>Bước 3:</b> Chờ hệ thống chạy hết bài nghe, file <b>.WAV (16-bit PCM)</b> sẽ tự động đóng gói để bạn tải về máy hoặc bấm <b>✂️ Đưa sang Trình cắt dán</b> để chỉnh sửa thêm.</p>
+          </div>
+        </details>
       </section>
     </div>
 
@@ -316,8 +379,8 @@ Tony: It's blue and white.</textarea>
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Trình Cắt & Ghép Nối Âm Thanh Trực Tuyến (Waveform Cutter & Joiner)</h2>
-            <p class="text-[11px] text-slate-500">Tải file MP3/WAV/OGG/M4A từ máy (như file tải từ TTSFree), kéo chọn vùng sóng âm để cắt bỏ đoạn thừa hoặc trích xuất từng câu, sau đó ghép nối và xuất ra file <b>.WAV</b>.</p>
+            <h2 class="text-sm font-bold text-slate-800">A. Bàn Cắt Sóng Âm (Waveform Cutter)</h2>
+            <p class="text-[11px] text-slate-500">Tải file MP3/WAV/OGG/M4A từ máy (như file tải từ TTSFree), kéo chọn vùng sóng âm để cắt bỏ đoạn thừa hoặc trích xuất từng câu.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="file" id="editorFilesInput" accept="audio/*" multiple class="hidden" />
@@ -393,13 +456,26 @@ Tony: It's blue and white.</textarea>
             </div>
           </div>
         </div>
+
+        <!-- Inline Guide: Waveform Cutter -->
+        <details class="guide-box border-t border-slate-100 pt-2" open>
+          <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
+            <span>💡 Hướng dẫn cắt âm thanh trên biểu đồ sóng âm</span>
+            <span class="text-slate-400 font-normal">— Bấm để thu gọn / mở rộng</span>
+          </summary>
+          <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
+            <p>• <b>Bước 1 (Mở file):</b> Bấm <b>📂 Mở file âm thanh</b> (có thể chọn nhiều file MP3/WAV cùng lúc). Biểu đồ sóng âm màu xanh sẽ hiện ra.</p>
+            <p>• <b>Bước 2 (Khoanh vùng):</b> Kéo giữ chuột trái trực tiếp trên vùng sóng âm cần lấy (hoặc gõ số giây chính xác vào ô <b>Bắt đầu / Kết thúc</b>). Bấm <b>✨ Cắt gọn khoảng lặng đầu/cuối</b> để tự động cắt sát tiếng nói.</p>
+            <p>• <b>Bước 3 (Thao tác cắt):</b> Bấm <b>➕ Cắt đoạn chọn & Dán vào Băng ghép nối</b> để đưa xuống băng ghép bên dưới; hoặc dùng <b>✂️ Xóa đoạn chọn ở giữa</b> để cắt bỏ đoạn đọc sai/thừa ở giữa file; hoặc chọn <b>Gán nhanh vào dòng → Gán</b> để đưa thẳng vào kịch bản ở Tab 1.</p>
+          </div>
+        </details>
       </section>
 
       <!-- Timeline / Stitcher List (Băng Ghép Nối) -->
       <section class="win-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Băng Ghép Nối Âm Thanh (<span id="timelineClipCount">0</span> đoạn • Tổng <span id="timelineTotalDuration">0.00s</span>)</h2>
+            <h2 class="text-sm font-bold text-slate-800">B. Băng Ghép Nối Âm Thanh (<span id="timelineClipCount">0</span> đoạn • Tổng <span id="timelineTotalDuration">0.00s</span>)</h2>
             <p class="text-[11px] text-slate-500">Sắp xếp thứ tự các đoạn đã cắt, thêm khoảng nghỉ (silence) giữa các đoạn và xuất thành một file <b>.WAV</b> hoàn chỉnh.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -447,11 +523,65 @@ Tony: It's blue and white.</textarea>
             ⬇ Tải về .WAV
           </a>
         </div>
+
+        <!-- Inline Guide: Timeline Stitcher -->
+        <details class="guide-box border-t border-slate-100 pt-2">
+          <summary class="text-[11px] font-semibold text-blue-800 hover:text-blue-600 flex items-center gap-1">
+            <span>💡 Hướng dẫn ghép nối nhiều câu thoại & Xuất file hoàn chỉnh</span>
+            <span class="text-slate-400 font-normal">— Bấm để xem chi tiết</span>
+          </summary>
+          <div class="mt-2 p-2.5 rounded bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1 leading-relaxed">
+            <p>• <b>Ghép từ nhiều file khác nhau:</b> Bạn có thể mở file giọng nam ở Mục A, cắt câu 1 dán vào đây; sau đó đổi sang file giọng nữ ở ô <i>"File đang chỉnh sửa"</i>, cắt câu 2 dán nối tiếp vào đây.</p>
+            <p>• <b>Tạo nhịp nghỉ tự nhiên:</b> Bấm <b>⏸ + Chèn khoảng lặng (1.0s)</b> và nhập số giây mong muốn (ví dụ <code>1.2</code> giây giữa các câu, hoặc <code>3.0</code> giây giữa 2 lần nghe) rồi dùng nút <b>↑ / ↓</b> để di chuyển khoảng lặng vào đúng vị trí.</p>
+            <p>• <b>Xuất file:</b> Bấm <b>▶ Nghe toàn bộ băng ghép</b> để kiểm tra độ mượt, sau đó bấm <b>💾 Xuất & Tải file ghép (.WAV)</b> để lưu về máy.</p>
+          </div>
+        </details>
       </section>
     </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+      <span>English Listening Studio • Công cụ hỗ trợ giáo viên tiếng Anh soạn file nghe & cắt ghép âm thanh trực tuyến.</span>
+      <span id="footerSessionNote">Hoạt động trực tiếp trên trình duyệt • Xuất âm thanh 16-bit PCM .WAV</span>
+    </footer>
   </div>
 
   <script>
+    // =========================================================================
+    // VISITOR HIT COUNTER (GLOBAL + LOCAL FALLBACK)
+    // =========================================================================
+    async function initVisitorCounter() {
+      const countEl = document.getElementById('visitorCountValue');
+      const namespace = 'english-listening-studio-vn';
+      const key = 'visits';
+      const sessionFlag = 'els_counted_this_session';
+
+      try {
+        const alreadyCounted = sessionStorage.getItem(sessionFlag);
+        const endpoint = alreadyCounted
+          ? `https://api.counterapi.dev/v1/${namespace}/${key}`
+          : `https://api.counterapi.dev/v1/${namespace}/${key}/up`;
+
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (!res.ok) throw new Error('Counter API unavailable');
+        const data = await res.json();
+        const total = typeof data.count === 'number' ? data.count : 1;
+        sessionStorage.setItem(sessionFlag, '1');
+        localStorage.setItem('els_cached_visits', String(total));
+        countEl.textContent = total.toLocaleString('vi-VN');
+      } catch (err) {
+        // Fallback to local browser counter if offline or blocked
+        let localCount = parseInt(localStorage.getItem('els_cached_visits') || '0', 10);
+        if (!sessionStorage.getItem(sessionFlag)) {
+          localCount += 1;
+          localStorage.setItem('els_cached_visits', String(localCount));
+          sessionStorage.setItem(sessionFlag, '1');
+        }
+        countEl.textContent = (localCount || 1).toLocaleString('vi-VN');
+      }
+    }
+    initVisitorCounter();
+
     // =========================================================================
     // SHARED STATE & AUDIO BUFFER UTILITIES
     // =========================================================================
@@ -1732,7 +1862,6 @@ Tony: It's blue and white.</textarea>
       if (isDraggingWave) {
         isDraggingWave = false;
         const active = getActiveSource();
-        // If user just clicked without dragging, select from click point to end
         if (active && Math.abs(selEnd - selStart) < 0.04) {
           selEnd = Number(active.audioBuffer.duration.toFixed(2));
           syncSelectionInputs();
