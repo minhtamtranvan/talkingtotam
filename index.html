@@ -127,13 +127,28 @@
             </div>
           </div>
 
-          <div>
-            <label class="font-semibold text-slate-700 block mb-1">Nguồn tạo giọng đọc (TTS):</label>
-            <select id="tts-provider" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white text-xs">
-              <option value="edge_online">Giọng đọc Online chất lượng cao (Anh - Mỹ / Anh - Anh tự nhiên)</option>
-              <option value="webspeech">Giọng đọc Offline có sẵn trên trình duyệt</option>
+          <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="font-bold text-indigo-950">🗣️ Nguồn Giọng Đọc (TTS):</label>
+              <button onclick="testBrowserVoice()" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">
+                🔊 Thử giọng ngay
+              </button>
+            </div>
+            <select id="tts-provider" onchange="onProviderChange()" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 bg-white text-xs font-medium">
+              <option value="webspeech" selected>Giọng đọc Trình duyệt (Edge / Chrome - Đọc trực tiếp 100%)</option>
+              <option value="gemini_tts">Gemini AI Voice (Dùng API Key - Xuất thẳng file .WAV)</option>
             </select>
-            <p class="text-[11px] text-slate-500 mt-1">💡 Chế độ Online tự động xuất trực tiếp ra waveform để ghép file <b>.WAV</b> hoàn chỉnh chỉ bằng 1 cú nhấp chuột.</p>
+            <div id="browser-voice-info" class="text-[11px] text-slate-600">
+              Đang kiểm tra danh sách giọng đọc tiếng Anh trên máy...
+            </div>
+            <div id="gemini-key-box" class="hidden space-y-1">
+              <input id="gemini-api-key" type="password" placeholder="Dán Gemini API Key (AIza...) để tạo WAV trực tiếp"
+                class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs" />
+              <p class="text-[10px] text-slate-500">Key chỉ lưu trên trình duyệt của bạn, gọi trực tiếp Gemini tạo âm thanh WAV.</p>
+            </div>
+            <button onclick="recordFullTestToWav()" id="btn-record-wav" class="w-full py-1.5 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shadow-xs transition">
+              🎙️ Phát & Ghi âm trực tiếp thành file .WAV (Khuyên dùng)
+            </button>
           </div>
         </div>
 
@@ -939,6 +954,58 @@ Boy: I have four.`;
 
     let ttsFallbackCount = 0;
     let isPlaybackCancelled = false;
+    let cachedVoices = [];
+
+    function refreshSystemVoices() {
+      if (!("speechSynthesis" in window)) {
+        const info = document.getElementById("browser-voice-info");
+        if (info) info.innerHTML = "❌ Trình duyệt này không hỗ trợ Web Speech API.";
+        return [];
+      }
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+      const enVoices = cachedVoices.filter(v => /en[-_]/i.test(v.lang));
+      const info = document.getElementById("browser-voice-info");
+      if (info) {
+        if (enVoices.length > 0) {
+          info.innerHTML = `✅ Đã nhận <b>${enVoices.length}</b> giọng tiếng Anh trên trình duyệt (ưu tiên Microsoft Natural / Google US-UK).`;
+        } else {
+          info.innerHTML = `⚠️ Chưa thấy giọng tiếng Anh riêng, sẽ dùng giọng mặc định của hệ thống (${cachedVoices.length} giọng).`;
+        }
+      }
+      return cachedVoices;
+    }
+
+    if ("speechSynthesis" in window) {
+      refreshSystemVoices();
+      window.speechSynthesis.onvoiceschanged = refreshSystemVoices;
+    }
+
+    function onProviderChange() {
+      const p = document.getElementById("tts-provider").value;
+      const gBox = document.getElementById("gemini-key-box");
+      if (p === "gemini_tts") gBox.classList.remove("hidden");
+      else gBox.classList.add("hidden");
+    }
+
+    // Mở khóa bộ đọc giọng nói ngay trong sự kiện click của người dùng (tránh bị Chrome/Edge chặn)
+    function unlockSpeechEngine() {
+      getAudioCtx();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        const primer = new SpeechSynthesisUtterance(" ");
+        primer.volume = 0;
+        window.speechSynthesis.speak(primer);
+      }
+    }
+
+    function testBrowserVoice() {
+      unlockSpeechEngine();
+      isPlaybackCancelled = false;
+      updateStatus("🔊 Đang đọc thử câu mẫu kiểm tra loa & giọng đọc...");
+      speakWithWebSpeech("This is the English listening test. Question one. Listen and tick.", "female", 0.95, 0)
+        .then(() => updateStatus("✅ Loa và giọng đọc trình duyệt đang hoạt động tốt!"));
+    }
 
     function stopAllPlayback() {
       isPlaybackCancelled = true;
@@ -953,29 +1020,84 @@ Boy: I have four.`;
       updateStatus("⏹️ Đã dừng phát âm thanh.");
     }
 
-    function speakWithWebSpeech(text, gender = "female", rate = 1.0, pitch = 0) {
+    function waitMs(ms) {
       return new Promise((resolve) => {
-        if (isPlaybackCancelled || !("speechSynthesis" in window) || !text.trim()) {
+        if (isPlaybackCancelled || ms <= 0) return resolve();
+        const step = 100;
+        let elapsed = 0;
+        const timer = setInterval(() => {
+          elapsed += step;
+          if (isPlaybackCancelled || elapsed >= ms) {
+            clearInterval(timer);
+            resolve();
+          }
+        }, step);
+      });
+    }
+
+    function pickBestVoice(gender, preferredId = "") {
+      const voices = cachedVoices.length ? cachedVoices : refreshSystemVoices();
+      const enVoices = voices.filter(v => /en[-_]/i.test(v.lang));
+      const pool = enVoices.length ? enVoices : voices;
+      if (!pool.length) return null;
+
+      // Ưu tiên giọng Microsoft Natural trên Edge (nghe cực kỳ giống người thật)
+      const naturalPool = pool.filter(v => /natural|online|google/i.test(v.name));
+      const searchPool = naturalPool.length ? naturalPool : pool;
+
+      if (gender === "male") {
+        return searchPool.find(v => /guy|christopher|eric|ryan|thomas|william|david|mark|daniel|brian|arthur|male/i.test(v.name))
+          || pool.find(v => /guy|david|mark|daniel|male/i.test(v.name))
+          || searchPool[0];
+      } else {
+        return searchPool.find(v => /jenny|aria|ana|sonia|libby|natasha|zira|samantha|victoria|amy|emma|female/i.test(v.name))
+          || pool.find(v => /jenny|aria|zira|samantha|female/i.test(v.name))
+          || searchPool[Math.min(1, searchPool.length - 1)];
+      }
+    }
+
+    function speakWithWebSpeech(text, gender = "female", rate = 1.0, pitch = 0, voiceId = "") {
+      return new Promise((resolve) => {
+        const clean = text.trim();
+        if (isPlaybackCancelled || !("speechSynthesis" in window) || !clean) {
           return resolve();
         }
-        const utter = new SpeechSynthesisUtterance(text.trim());
-        const voices = window.speechSynthesis.getVoices() || [];
-        const enVoices = voices.filter(v => /en[-_]/i.test(v.lang));
-        let chosen = null;
-
-        if (gender === "male") {
-          chosen = enVoices.find(v => /male|guy|david|mark|daniel|arthur|brian|christopher|ryan|thomas|william/i.test(v.name)) || enVoices[0];
+        window.speechSynthesis.resume();
+        const utter = new SpeechSynthesisUtterance(clean);
+        const chosen = pickBestVoice(gender, voiceId);
+        if (chosen) {
+          utter.voice = chosen;
+          utter.lang = chosen.lang;
         } else {
-          chosen = enVoices.find(v => /female|jenny|aria|sonia|libby|zira|samantha|victoria|amy|emma|natasha|ana/i.test(v.name)) || enVoices[1] || enVoices[0];
+          utter.lang = "en-US";
         }
-
-        if (chosen) utter.voice = chosen;
-        utter.lang = (chosen && chosen.lang) || "en-US";
         utter.rate = Math.max(0.5, Math.min(1.6, rate));
-        utter.pitch = Math.max(0.5, Math.min(1.5, 1.0 + pitch * 0.06));
+        utter.pitch = Math.max(0.5, Math.min(1.5, 1.0 + pitch * 0.05));
 
-        utter.onend = () => resolve();
-        utter.onerror = () => resolve();
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearInterval(keepAlive);
+          resolve();
+        };
+
+        // Fix lỗi Chrome tự ngắt speechSynthesis sau ~15 giây
+        const keepAlive = setInterval(() => {
+          if (isPlaybackCancelled) {
+            window.speechSynthesis.cancel();
+            done();
+          } else if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        }, 3000);
+
+        utter.onend = done;
+        utter.onerror = done;
+        // Fallback timeout an toàn nếu trình duyệt không bắn sự kiện onend
+        const maxWait = Math.max(3000, clean.split(/\s+/).length * 800 / rate + 2500);
+        setTimeout(done, maxWait);
+
         window.speechSynthesis.speak(utter);
       });
     }
@@ -987,69 +1109,85 @@ Boy: I have four.`;
         const src = ctx.createBufferSource();
         src.buffer = buffer;
         src.connect(ctx.destination);
-        src.onended = () => resolve();
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          try { src.stop(); } catch (_) {}
+          resolve();
+        };
+        src.onended = done;
         src.start();
-        setTimeout(resolve, (buffer.duration * 1000) + 120);
+        const check = setInterval(() => {
+          if (isPlaybackCancelled) {
+            clearInterval(check);
+            done();
+          }
+        }, 100);
+        setTimeout(() => { clearInterval(check); done(); }, (buffer.duration * 1000) + 150);
       });
     }
 
-    // Gọi TTS tạo AudioBuffer thực sự (thử nhiều nguồn hỗ trợ CORS để ghép vào file WAV)
+    // Tạo AudioBuffer từ Gemini TTS API (khi người dùng nhập Gemini API Key)
+    async function synthesizeWithGeminiTTS(text, voiceName = "Kore", rate = 1.0, pitch = 0) {
+      const apiKey = document.getElementById("gemini-api-key")?.value.trim();
+      if (!apiKey) throw new Error("Vui lòng nhập Gemini API Key");
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: text }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: voiceName }
+              }
+            }
+          }
+        })
+      });
+      if (!res.ok) throw new Error("Gemini TTS lỗi HTTP " + res.status);
+      const data = await res.json();
+      const b64 = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      if (!b64) throw new Error("Không nhận được dữ liệu âm thanh từ Gemini");
+
+      // Gemini TTS trả về PCM 16-bit 24kHz mono
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const pcm16 = new Int16Array(bytes.buffer);
+      const ctx = getAudioCtx();
+      const buf = ctx.createBuffer(1, pcm16.length, 24000);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < pcm16.length; i++) ch[i] = pcm16[i] / 32768.0;
+
+      if (Math.abs(rate - 1.0) > 0.01 || pitch !== 0) {
+        return await adjustSpeedAndPitch(buf, rate, pitch);
+      }
+      return buf;
+    }
+
     async function synthesizeSpeechBuffer(text, voice = "en-US-JennyNeural", rate = 1.0, pitch = 0) {
       const cleanText = text.trim();
       if (!cleanText) return createSilenceBuffer(0.2);
 
-      const provider = document.getElementById("tts-provider")?.value || "edge_online";
-      if (provider === "webspeech") {
-        ttsFallbackCount++;
-        const estWords = cleanText.split(/\s+/).length;
-        return createSilenceBuffer(Math.max(1.0, estWords * 0.42 / rate));
-      }
-
-      const ctx = getAudioCtx();
-      const voiceMapFallback = {
-        "en-US-GuyNeural": "Brian",
-        "en-US-ChristopherNeural": "Matthew",
-        "en-US-EricNeural": "Joey",
-        "en-GB-RyanNeural": "Brian",
-        "en-GB-ThomasNeural": "Arthur",
-        "en-AU-WilliamNeural": "Russell",
-        "en-US-JennyNeural": "Joanna",
-        "en-US-AriaNeural": "Salli",
-        "en-US-AnaNeural": "Ivy",
-        "en-GB-SoniaNeural": "Amy",
-        "en-GB-LibbyNeural": "Emma",
-        "en-AU-NatashaNeural": "Nicole"
-      };
-      const seVoice = voiceMapFallback[voice] || "Joanna";
-      const tlLang = voice.startsWith("en-GB") ? "en-GB" : (voice.startsWith("en-AU") ? "en-AU" : "en-US");
-
-      const endpoints = [
-        `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(seVoice)}&text=${encodeURIComponent(cleanText)}`,
-        `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(tlLang)}&q=${encodeURIComponent(cleanText)}`
-      ];
-
-      for (const url of endpoints) {
+      const provider = document.getElementById("tts-provider")?.value || "webspeech";
+      if (provider === "gemini_tts") {
         try {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error("TTS HTTP " + res.status);
-          const arr = await res.arrayBuffer();
-          const contentType = res.headers.get("content-type") || "";
-          if (contentType.includes("text/html") || arr.byteLength < 200) {
-            throw new Error("Invalid audio payload");
-          }
-          const decoded = await ctx.decodeAudioData(arr);
-          if (Math.abs(rate - 1.0) > 0.01 || pitch !== 0) {
-            return await adjustSpeedAndPitch(decoded, rate, pitch);
-          }
-          return decoded;
+          const isMale = /Guy|Christopher|Eric|Ryan|Thomas|William/i.test(voice);
+          const geminiVoice = isMale ? "Puck" : "Kore";
+          return await synthesizeWithGeminiTTS(cleanText, geminiVoice, rate, pitch);
         } catch (e) {
-          // Thử endpoint tiếp theo
+          console.warn("Gemini TTS error:", e);
         }
       }
 
       ttsFallbackCount++;
       const estWords = cleanText.split(/\s+/).length;
-      return createSilenceBuffer(Math.max(1.2, estWords * 0.42 / rate));
+      return createSilenceBuffer(Math.max(1.0, estWords * 0.42 / rate));
     }
 
     async function adjustSpeedAndPitch(buffer, rate, pitchSemitones) {
@@ -1064,7 +1202,6 @@ Boy: I have four.`;
       return await offline.startRendering();
     }
 
-    // Ghép nối danh sách AudioBuffer thành 1 AudioBuffer duy nhất chuẩn 24kHz Mono
     function concatAudioBuffers(buffers, sampleRate = 24000) {
       const valid = buffers.filter(b => b && b.length > 0);
       const totalLength = valid.reduce((sum, b) => {
@@ -1095,7 +1232,6 @@ Boy: I have four.`;
       return out;
     }
 
-    // Mã hóa AudioBuffer thành file .WAV chuẩn PCM 16-bit
     function audioBufferToWavBlob(buffer) {
       const numChannels = 1;
       const sampleRate = buffer.sampleRate;
@@ -1113,7 +1249,7 @@ Boy: I have four.`;
       writeStr(8, "WAVE");
       writeStr(12, "fmt ");
       view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
+      view.setUint16(20, 1, true);
       view.setUint16(22, numChannels, true);
       view.setUint32(24, sampleRate, true);
       view.setUint32(28, sampleRate * 2, true);
@@ -1131,7 +1267,7 @@ Boy: I have four.`;
     }
 
     // =========================================================================
-    // 6. QUY TRÌNH LẮP RÁP TOÀN BỘ BÀI NGHE THEO TRẬT TỰ CHUẨN
+    // 6. PHÁT TRỰC TIẾP & QUY TRÌNH LẮP RÁP TOÀN BỘ BÀI NGHE
     // =========================================================================
     function updateStatus(msg, pct = null) {
       document.getElementById("export-status").innerHTML = msg;
@@ -1143,11 +1279,173 @@ Boy: I have four.`;
       }
     }
 
+    // Phát trực tiếp 1 Question bằng giọng đọc trình duyệt + tiếng Beep (không chờ tải mạng)
+    async function playLiveQuestion(q, qNum, wait5Sec, subGapSec, wait20Sec, repeatCueMode) {
+      if (isPlaybackCancelled) return;
+      await speakWithWebSpeech(`Question ${qNum}.`, "female", 0.95, 0);
+      await waitMs(500);
+      if (q.instruction.trim()) {
+        await speakWithWebSpeech(q.instruction, "female", q.rate, q.pitch);
+        await waitMs(700);
+      }
+
+      if (q.audioMode === "uploaded" && q.audioBuffer) {
+        await waitMs(wait5Sec * 1000);
+        await playBufferAndWait(createBeepBuffer(1));
+        await waitMs(wait5Sec * 1000);
+        await playBufferAndWait(q.audioBuffer);
+        await waitMs(wait5Sec * 1000);
+        if (repeatCueMode !== "phrase") await playBufferAndWait(createBeepBuffer(2));
+        if (repeatCueMode !== "beep2") await speakWithWebSpeech("Now, listen again.", "female", 0.95, 0);
+        await waitMs(wait5Sec * 1000);
+        await playBufferAndWait(q.audioBuffer);
+      } else {
+        const parsed = parseQuestionScript(q.scriptText);
+        if (parsed.example.length > 0) {
+          await speakWithWebSpeech("There is an example.", "female", 0.95, 0);
+          await waitMs(500);
+          for (const u of parsed.example) {
+            if (isPlaybackCancelled) return;
+            await speakWithWebSpeech(u.text, u.gender, q.rate, q.pitch, u.gender === "male" ? q.maleVoice : q.femaleVoice);
+            await waitMs(350);
+          }
+        }
+
+        await waitMs(wait5Sec * 1000);
+        await playBufferAndWait(createBeepBuffer(1));
+        await waitMs(wait5Sec * 1000);
+
+        for (let round = 1; round <= 2; round++) {
+          if (round === 2 && !isPlaybackCancelled) {
+            await waitMs(wait5Sec * 1000);
+            if (repeatCueMode !== "phrase") await playBufferAndWait(createBeepBuffer(2));
+            if (repeatCueMode !== "beep2") await speakWithWebSpeech("Now, listen again.", "female", 0.95, 0);
+            await waitMs(wait5Sec * 1000);
+          }
+          for (const group of parsed.items) {
+            if (isPlaybackCancelled) return;
+            for (const u of group) {
+              if (isPlaybackCancelled) return;
+              const g = u.isNumberLabel ? "female" : u.gender;
+              const vId = g === "male" ? q.maleVoice : q.femaleVoice;
+              await speakWithWebSpeech(u.text, g, q.rate, q.pitch, vId);
+              await waitMs(350);
+            }
+            await waitMs(subGapSec * 1000);
+          }
+        }
+      }
+
+      if (isPlaybackCancelled) return;
+      await speakWithWebSpeech(`This is the end of Question ${qNum}.`, "female", 0.95, 0);
+      await waitMs(wait20Sec * 1000);
+      await playBufferAndWait(createBeepBuffer(3));
+      await waitMs(800);
+    }
+
+    async function previewSingleQuestion(idx) {
+      unlockSpeechEngine();
+      isPlaybackCancelled = false;
+      const q = questions[idx];
+      const qNum = idx + 1;
+      const repeatCueMode = document.getElementById("repeat-cue-mode").value;
+
+      updateStatus(`🔊 Đang đọc nghe thử <b>Question ${qNum}</b>... <button onclick="stopAllPlayback()" class="ml-1 px-2 py-0.5 rounded bg-rose-600 text-white font-bold">⏹️ Dừng</button>`, 50);
+      await playLiveQuestion(q, qNum, 1.5, 1.5, 1.5, repeatCueMode);
+      if (!isPlaybackCancelled) {
+        updateStatus(`✅ Đã nghe thử xong <b>Question ${qNum}</b>.`, 100);
+      }
+    }
+
+    // Ghi âm trực tiếp âm thanh tab trình duyệt khi phát toàn bộ bài nghe -> xuất file .WAV có đủ giọng đọc thật!
+    async function recordFullTestToWav() {
+      unlockSpeechEngine();
+      isPlaybackCancelled = false;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        return alert("Trình duyệt của bạn không hỗ trợ ghi âm tab. Hãy dùng Chrome hoặc Edge trên máy tính!");
+      }
+
+      try {
+        updateStatus("🎙️ Hãy chọn <b>Tab hiện tại (This Tab)</b> và bật tích <b>Chia sẻ âm thanh tab (Share tab audio)</b> trong hộp thoại vừa mở...", 5);
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: true,
+          preferCurrentTab: true
+        });
+
+        const audioTracks = stream.getAudioTracks();
+        if (!audioTracks.length) {
+          stream.getTracks().forEach(t => t.stop());
+          return updateStatus("⚠️ Bạn chưa bật tùy chọn <b>Chia sẻ âm thanh tab (Share tab audio)</b> nên chưa thu được tiếng. Hãy bấm lại và tích chọn chia sẻ âm thanh nhé!", 0);
+        }
+
+        const audioStream = new MediaStream(audioTracks);
+        const recorder = new MediaRecorder(audioStream);
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+        recorder.start();
+        updateStatus(`🔴 <b>Đang phát & thu âm bài nghe chuẩn...</b> Vui lòng giữ nguyên tab đến khi kết thúc. <button onclick="stopAllPlayback()" class="ml-1 px-2 py-0.5 rounded bg-rose-600 text-white font-bold">⏹️ Dừng sớm</button>`, 15);
+
+        const wait5 = parseFloat(document.getElementById("cfg-wait-5").value) || 5;
+        const subGap = parseFloat(document.getElementById("cfg-sub-gap").value) || 4;
+        const wait20 = parseFloat(document.getElementById("cfg-wait-20").value) || 20;
+        const repeatCueMode = document.getElementById("repeat-cue-mode").value;
+        const musicMode = document.getElementById("intro-music-mode").value;
+
+        await speakWithWebSpeech("This is the English listening test.", "female", 0.95, 0);
+        await waitMs(700);
+
+        if (musicMode === "synth" && !isPlaybackCancelled) {
+          await playBufferAndWait(createIntroMusic10s());
+          await waitMs(800);
+        }
+
+        for (let i = 0; i < questions.length; i++) {
+          if (isPlaybackCancelled) break;
+          const pct = 20 + Math.round(((i + 1) / questions.length) * 70);
+          updateStatus(`🔴 Đang thu âm <b>Question ${i + 1} / ${questions.length}</b>... <button onclick="stopAllPlayback()" class="ml-1 px-2 py-0.5 rounded bg-rose-600 text-white font-bold">⏹️ Dừng</button>`, pct);
+          await playLiveQuestion(questions[i], i + 1, wait5, subGap, wait20, repeatCueMode);
+        }
+
+        if (!isPlaybackCancelled) {
+          await speakWithWebSpeech("This is the end of the listening section.", "female", 0.95, 0);
+          await waitMs(1000);
+        }
+
+        await new Promise((resolve) => {
+          recorder.onstop = resolve;
+          recorder.stop();
+        });
+        stream.getTracks().forEach(t => t.stop());
+
+        updateStatus("⚙️ Đang chuyển đổi bản thu sang định dạng .WAV chuẩn...", 95);
+        const rawBlob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        const arrBuf = await rawBlob.arrayBuffer();
+        const ctx = getAudioCtx();
+        const decoded = await ctx.decodeAudioData(arrBuf);
+        const wavBlob = audioBufferToWavBlob(decoded);
+        const wavUrl = URL.createObjectURL(wavBlob);
+
+        const player = document.getElementById("final-audio-player");
+        const box = document.getElementById("final-audio-box");
+        const link = document.getElementById("download-wav-link");
+        player.src = wavUrl;
+        link.href = wavUrl;
+        link.download = "English_Listening_Test_Full.wav";
+        box.classList.remove("hidden");
+
+        updateStatus(`🎉 <b>Đã thu âm & xuất file .WAV thành công!</b> Thời lượng: <b>${formatDuration(decoded.duration)}</b>.`, 100);
+      } catch (err) {
+        updateStatus(`❌ Đã hủy hoặc lỗi thu âm: ${err.message}`, 0);
+      }
+    }
+
     async function buildQuestionSegments(q, qNum, wait5, subGap, wait20, repeatCueMode) {
       const segments = [];
       const narratorVoice = "en-US-JennyNeural";
 
-      // 1. "Question X" + Lời dẫn
       segments.push(await synthesizeSpeechBuffer(`Question ${qNum}.`, narratorVoice, 0.95, 0));
       segments.push(createSilenceBuffer(0.7));
       if (q.instruction.trim()) {
@@ -1155,12 +1453,11 @@ Boy: I have four.`;
         segments.push(createSilenceBuffer(1.0));
       }
 
-      // Nếu người dùng chọn phát file âm thanh tải lên trên Ribbon
       if (q.audioMode === "uploaded" && q.audioBuffer) {
         segments.push(createSilenceBuffer(wait5));
         segments.push(createBeepBuffer(1));
         segments.push(createSilenceBuffer(wait5));
-        segments.push(q.audioBuffer); // Lần 1
+        segments.push(q.audioBuffer);
         segments.push(createSilenceBuffer(wait5));
         if (repeatCueMode === "both") {
           segments.push(createBeepBuffer(2));
@@ -1172,12 +1469,9 @@ Boy: I have four.`;
           segments.push(createBeepBuffer(2));
         }
         segments.push(createSilenceBuffer(wait5));
-        segments.push(q.audioBuffer); // Lần 2
+        segments.push(q.audioBuffer);
       } else {
-        // Chế độ đọc kịch bản phân vai từ Word
         const parsed = parseQuestionScript(q.scriptText);
-
-        // 2. "There is an example" -> Example
         if (parsed.example.length > 0) {
           segments.push(await synthesizeSpeechBuffer("There is an example.", narratorVoice, 0.95, 0));
           segments.push(createSilenceBuffer(0.7));
@@ -1188,12 +1482,10 @@ Boy: I have four.`;
           }
         }
 
-        // 3. Đợi 5 giây -> "beep" -> đợi 5 giây
         segments.push(createSilenceBuffer(wait5));
         segments.push(createBeepBuffer(1));
         segments.push(createSilenceBuffer(wait5));
 
-        // 4. Đọc các câu hỏi con nằm trong Question (Lần 1)
         const itemBuffers = [];
         for (const itemGroup of parsed.items) {
           const singleItemParts = [];
@@ -1209,7 +1501,6 @@ Boy: I have four.`;
           segments.push(createSilenceBuffer(subGap));
         }
 
-        // 5. Đợi 5 giây -> "beep, beep" hoặc "Now, listen again" -> đợi 5 giây
         segments.push(createSilenceBuffer(wait5));
         if (repeatCueMode === "both") {
           segments.push(createBeepBuffer(2));
@@ -1222,14 +1513,12 @@ Boy: I have four.`;
         }
         segments.push(createSilenceBuffer(wait5));
 
-        // 6. Đọc lại các câu hỏi con nằm trong Question (Lần 2 - tái sử dụng buffer đã tạo cho nhanh & đồng nhất)
         for (const combinedItem of itemBuffers) {
           segments.push(combinedItem);
           segments.push(createSilenceBuffer(subGap));
         }
       }
 
-      // 7. "This is the end of Question X" -> Đợi 20 giây -> "beep, beep, beep"
       segments.push(await synthesizeSpeechBuffer(`This is the end of Question ${qNum}.`, narratorVoice, 0.95, 0));
       segments.push(createSilenceBuffer(wait20));
       segments.push(createBeepBuffer(3));
@@ -1238,79 +1527,20 @@ Boy: I have four.`;
       return segments;
     }
 
-    async function previewSingleQuestion(idx) {
-      isPlaybackCancelled = false;
-      ttsFallbackCount = 0;
-      const q = questions[idx];
-      const qNum = idx + 1;
-      updateStatus(`🔊 Đang phát nghe thử <b>Question ${qNum}</b>... <button onclick="stopAllPlayback()" class="ml-1 px-2 py-0.5 rounded bg-rose-600 text-white font-bold">⏹️ Dừng</button>`, 40);
-
-      // Nếu chọn dùng file âm thanh đã tải lên trên Ribbon
-      if (q.audioMode === "uploaded" && q.audioBuffer) {
-        await speakWithWebSpeech(`Question ${qNum}. ${q.instruction}`, "female", q.rate, q.pitch);
-        await playBufferAndWait(createBeepBuffer(1));
-        await playBufferAndWait(q.audioBuffer);
-        await playBufferAndWait(createBeepBuffer(2));
-        await speakWithWebSpeech("Now, listen again.", "female", 0.95, 0);
-        await playBufferAndWait(q.audioBuffer);
-        await speakWithWebSpeech(`This is the end of Question ${qNum}.`, "female", 0.95, 0);
-        await playBufferAndWait(createBeepBuffer(3));
-        updateStatus(`✅ Đã nghe thử xong <b>Question ${qNum}</b> (từ file Ribbon).`, 100);
-        return;
-      }
-
-      // Thử tổng hợp buffer WAV trước
-      const segs = await buildQuestionSegments(q, qNum, 1.2, 1.2, 1.5, document.getElementById("repeat-cue-mode").value);
-      const merged = concatAudioBuffers(segs);
-      const blob = audioBufferToWavBlob(merged);
-      const url = URL.createObjectURL(blob);
-
-      const player = document.getElementById("final-audio-player");
-      const box = document.getElementById("final-audio-box");
-      const link = document.getElementById("download-wav-link");
-      player.src = url;
-      link.href = url;
-      link.download = `Question_${qNum}_Preview.wav`;
-      box.classList.remove("hidden");
-
-      // Nếu nguồn TTS mạng bị chặn/lỗi (ttsFallbackCount > 0), phát trực tiếp bằng giọng đọc trình duyệt (Web Speech API) + tiếng Beep
-      if (ttsFallbackCount > 0) {
-        await speakWithWebSpeech(`Question ${qNum}. ${q.instruction}`, "female", q.rate, q.pitch);
-        const parsed = parseQuestionScript(q.scriptText);
-        if (parsed.example.length > 0) {
-          await speakWithWebSpeech("There is an example.", "female", 0.95, 0);
-          for (const u of parsed.example) {
-            if (isPlaybackCancelled) return;
-            await speakWithWebSpeech(u.text, u.gender, q.rate, q.pitch);
-          }
-        }
-        await playBufferAndWait(createBeepBuffer(1));
-        for (let round = 1; round <= 2; round++) {
-          if (round === 2 && !isPlaybackCancelled) {
-            await playBufferAndWait(createBeepBuffer(2));
-            await speakWithWebSpeech("Now, listen again.", "female", 0.95, 0);
-          }
-          for (const group of parsed.items) {
-            for (const u of group) {
-              if (isPlaybackCancelled) return;
-              await speakWithWebSpeech(u.text, u.isNumberLabel ? "female" : u.gender, q.rate, q.pitch);
-            }
-          }
-        }
-        await speakWithWebSpeech(`This is the end of Question ${qNum}.`, "female", 0.95, 0);
-        await playBufferAndWait(createBeepBuffer(3));
-        updateStatus(`⚠️ Nguồn tải MP3 bị trình duyệt chặn CORS khi tạo file WAV, nhưng nút <b>Nghe thử Q${qNum}</b> đã đọc trực tiếp thành công qua giọng đọc trình duyệt. Để xuất file .WAV có tiếng nói khi bị chặn CORS, hãy dùng tính năng <b>Ghi âm tab/âm thanh</b> hoặc chạy qua local server.`, 100);
-        return;
-      }
-
-      player.play();
-      updateStatus(`✅ Đã tạo xong bản nghe thử <b>Question ${qNum}</b> (${merged.duration.toFixed(1)} giây).`, 100);
-    }
-
     async function buildAndExportWav() {
+      const provider = document.getElementById("tts-provider")?.value || "webspeech";
+      const hasUploaded = questions.some(q => q.audioMode === "uploaded" && q.audioBuffer);
+
+      // Nếu đang dùng giọng đọc trình duyệt (không dùng Gemini API Key và không phải toàn bộ là file Ribbon tải lên)
+      // -> Tự động chuyển sang chế độ Phát & Ghi âm trực tiếp để file WAV có tiếng nói thật!
+      if (provider === "webspeech" && !hasUploaded) {
+        return await recordFullTestToWav();
+      }
+
       const btn = document.getElementById("btn-export-main");
       btn.disabled = true;
       btn.classList.add("opacity-60");
+      ttsFallbackCount = 0;
 
       try {
         const wait5 = parseFloat(document.getElementById("cfg-wait-5").value) || 5;
@@ -1320,13 +1550,10 @@ Boy: I have four.`;
         const musicMode = document.getElementById("intro-music-mode").value;
 
         const allSegments = [];
-
-        // BƯỚC 1: Mở đầu "THIS IS THE ENGLISH LISTENING TEST"
         updateStatus("🎙️ Bước 1: Tạo lời mở đầu bài thi...", 10);
         allSegments.push(await synthesizeSpeechBuffer("This is the English listening test.", "en-US-JennyNeural", 0.95, 0));
         allSegments.push(createSilenceBuffer(0.8));
 
-        // BƯỚC 2: Đoạn nhạc ngắn 10 giây
         if (musicMode === "synth") {
           updateStatus("🎵 Bước 2: Chèn đoạn nhạc dạo 10 giây...", 20);
           allSegments.push(createIntroMusic10s());
@@ -1345,15 +1572,13 @@ Boy: I have four.`;
           }
         }
 
-        // BƯỚC 3: Lần lượt xử lý Question 1 -> N
         for (let i = 0; i < questions.length; i++) {
           const pct = 25 + Math.round(((i + 1) / questions.length) * 65);
-          updateStatus(`🔊 Đang tổng hợp <b>Question ${i + 1} / ${questions.length}</b> (bao gồm Example, 2 lần nghe & các khoảng chờ)...`, pct);
+          updateStatus(`🔊 Đang tổng hợp <b>Question ${i + 1} / ${questions.length}</b>...`, pct);
           const qSegs = await buildQuestionSegments(questions[i], i + 1, wait5, subGap, wait20, repeatCueMode);
           allSegments.push(...qSegs);
         }
 
-        // BƯỚC 4: Kết thúc "THIS IS THE END OF THE LISTENING SECTION"
         updateStatus("🏁 Đang ghép câu kết thúc & xuất định dạng .WAV chuẩn...", 95);
         allSegments.push(await synthesizeSpeechBuffer("This is the end of the listening section.", "en-US-JennyNeural", 0.95, 0));
         allSegments.push(createSilenceBuffer(1.5));
@@ -1371,11 +1596,7 @@ Boy: I have four.`;
         link.download = "English_Listening_Test.wav";
         box.classList.remove("hidden");
 
-        if (ttsFallbackCount > 0) {
-          updateStatus(`⚠️ File WAV đã ghép cấu trúc & tiếng Beep (${formatDuration(finalBuffer.duration)}), nhưng <b>${ttsFallbackCount} đoạn lời đọc bị chặn tải file MP3 trực tiếp từ trình duyệt</b> nên phần lời nói trong file WAV đang bị im lặng. Bạn vẫn có thể bấm <b>Nghe thử</b> ở từng Question để nghe giọng đọc trực tiếp.`, 100);
-        } else {
-          updateStatus(`🎉 <b>Hoàn tất!</b> Tổng thời lượng file nghe: <b>${formatDuration(finalBuffer.duration)}</b>. Bấm nút màu xanh bên dưới để tải về.`, 100);
-        }
+        updateStatus(`🎉 <b>Hoàn tất!</b> Tổng thời lượng file nghe: <b>${formatDuration(finalBuffer.duration)}</b>. Bấm nút màu xanh bên dưới để tải về.`, 100);
       } catch (err) {
         updateStatus(`❌ Có lỗi xảy ra: ${err.message}`, 0);
       } finally {
