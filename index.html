@@ -76,6 +76,19 @@
           <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-blue-700">Chuẩn BGDĐT</span>
         </div>
 
+        <!-- Nạp nhanh cả đề mẫu -->
+        <div class="bg-amber-50 rounded-xl p-3 border border-amber-200 text-xs space-y-2">
+          <div class="font-bold text-amber-900">📚 Nạp nhanh cả đề mẫu (mỗi Question 1 Unit liên tiếp)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <select id="lib-test-grade" onchange="onTestGradeChange(this.value)" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-semibold">
+              <option value="3">Khối 3</option><option value="4">Khối 4</option><option value="5">Khối 5</option><option value="6">Khối 6</option><option value="7">Khối 7</option><option value="8">Khối 8</option><option value="9">Khối 9</option>
+            </select>
+            <select id="lib-test-unit" class="flex-1 min-w-0 rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs"></select>
+            <button onclick="loadSampleTest()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold">Nạp</button>
+          </div>
+          <p class="text-[10px] text-amber-800/80">Bài mẫu được soạn mới theo chủ đề & từ vựng từng Unit sách Global Success (không chép nguyên văn sách). Thầy/cô có thể sửa lại tùy ý.</p>
+        </div>
+
         <!-- Sơ đồ luồng phát -->
         <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-xs space-y-1.5">
           <div class="font-semibold text-slate-700 mb-1">Trật tự phát tự động khi xuất WAV:</div>
@@ -300,8 +313,8 @@
     ];
 
     // Từ khóa nhận diện giới tính tự động khi phân vai hội thoại
-    const MALE_NAMES = new Set(["man", "boy", "male", "father", "dad", "mr", "nam", "ben", "bill", "tom", "tony", "peter", "phong", "minh", "hung", "quan", "long", "david", "john", "alex", "nick", "mark", "paul", "jack", "sam", "kevin", "tuan", "dung", "hai", "binh", "an", "duc", "khoa", "huy", "son", "viet", "bach", "quang", "thinh", "khang", "bao", "boy1", "boy2", "man1", "man2", "a"]);
-    const FEMALE_NAMES = new Set(["woman", "girl", "female", "mother", "mom", "mrs", "ms", "miss", "mai", "lan", "hoa", "linh", "mary", "linda", "lucy", "anna", "jenny", "sarah", "kate", "jane", "emily", "susan", "lynn", "lin", "nga", "trang", "nhung", "thao", "vy", "ha", "huong", "ngoc", "chi", "hanh", "tram", "phuong", "girl1", "girl2", "woman1", "woman2", "b"]);
+    const MALE_NAMES = new Set(["man", "boy", "male", "father", "dad", "mr", "nam", "ben", "bill", "tom", "tony", "peter", "phong", "minh", "hung", "quan", "long", "david", "john", "alex", "nick", "mark", "paul", "jack", "sam", "kevin", "tuan", "dung", "hai", "binh", "an", "duc", "khoa", "huy", "son", "viet", "bach", "quang", "thinh", "khang", "bao", "boy1", "boy2", "man1", "man2", "a", "duong", "phuc", "duy", "grandpa", "grandfather", "uncle", "dad", "father"]);
+    const FEMALE_NAMES = new Set(["woman", "girl", "female", "mother", "mom", "mrs", "ms", "miss", "mai", "lan", "hoa", "linh", "mary", "linda", "lucy", "anna", "jenny", "sarah", "kate", "jane", "emily", "susan", "lynn", "lin", "nga", "trang", "nhung", "thao", "vy", "ha", "huong", "ngoc", "chi", "hanh", "tram", "phuong", "girl1", "girl2", "woman1", "woman2", "b", "mi", "oanh", "grandma", "grandmother", "aunt", "mum", "mother"]);
 
     // State lưu trữ danh sách các Question (mặc định tạo 4 Question theo yêu cầu)
     let questions = [];
@@ -366,7 +379,10 @@ Boy: I watched the fish.`,
         voices: null, // giọng nam/nữ riêng cho từng bộ máy đọc (tạo tự động)
         rate: level === "primary" ? 0.9 : 1.0,
         pitch: 0, // -10 đến +10 semitones/Hz
-        audioMode: "tts", // 'tts' (tạo từ văn bản) hoặc 'uploaded' (dùng file ribbon đã cắt)
+        audioMode: "roles", // 'roles' phân vai tự động | 'plain' đọc 1 giọng | 'hybrid' lời dẫn + ví dụ rồi phát file Ribbon
+        plainGender: "female",
+        libGrade: level === "primary" ? 3 : 6,
+        libUnit: 0,
         audioBuffer: null,
         fileName: "",
         selStart: 0, // tỷ lệ 0..1 trên ribbon
@@ -407,6 +423,47 @@ Boy: I watched the fish.`,
           </div>
 
           <div class="p-4 space-y-4">
+            <!-- HÀNG 0: BÀI MẪU + CHẾ ĐỘ ĐỌC -->
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-amber-900">📚 Nạp bài nghe mẫu:</span>
+                <select id="lib-grade-${idx}" onchange="onLibraryGradeChange(${idx}, this.value)" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-semibold">
+                  ${[3,4,5,6,7,8,9].map(g => `<option value="${g}" ${String(q.libGrade) === String(g) ? "selected" : ""}>Khối ${g}</option>`).join("")}
+                </select>
+                <select id="lib-unit-${idx}" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs max-w-[260px]">
+                  ${libraryUnitOptions(q.libGrade, q.libUnit)}
+                </select>
+                <button onclick="loadSample(${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold">⬇️ Nạp vào Question ${qNum}</button>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-800 mb-1.5">🎚️ Chế độ đọc của Question ${qNum}:</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  ${[
+                    ["roles", "🎭 ① Đọc phân vai tự động", "Giọng Nam / Nữ theo tên nhân vật (Boy, Girl, Nam, Mai...)"],
+                    ["plain", "📖 ② Đọc đoạn văn 1 giọng", "Không phân vai, bỏ tên nhân vật, đọc bằng 1 giọng"],
+                    ["hybrid", "✂️ ③ Lời dẫn + Ví dụ + Beep → file Ribbon", "Đọc lời dẫn & ví dụ, rồi phát đoạn đã cắt trên Ribbon (2 lần)"]
+                  ].map(([val, title, desc]) => {
+                    const on = getReadMode(q) === val;
+                    return `<button onclick="setAudioMode(${idx}, '${val}')" class="text-left rounded-lg border-2 px-2.5 py-2 transition ${on ? "border-indigo-600 bg-indigo-50 shadow-sm" : "border-slate-200 bg-white hover:border-indigo-300"}">
+                      <div class="text-[11px] font-bold ${on ? "text-indigo-800" : "text-slate-700"}">${on ? "✅ " : ""}${title}</div>
+                      <div class="text-[10px] text-slate-500 mt-0.5">${desc}</div>
+                    </button>`;
+                  }).join("")}
+                </div>
+                ${getReadMode(q) === "plain" ? `
+                <div class="mt-2 flex items-center gap-2 text-[11px]">
+                  <span class="font-semibold text-slate-700">Giọng đọc đoạn văn:</span>
+                  <label class="flex items-center gap-1"><input type="radio" name="plain-g-${idx}" ${q.plainGender !== "male" ? "checked" : ""} onchange="setPlainGender(${idx}, 'female')"> 👩 Giọng nữ</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="plain-g-${idx}" ${q.plainGender === "male" ? "checked" : ""} onchange="setPlainGender(${idx}, 'male')"> 👨 Giọng nam</label>
+                  <span class="text-slate-400">(chọn giọng cụ thể ở ô Giọng Nam / Giọng Nữ bên dưới)</span>
+                </div>` : ""}
+                ${getReadMode(q) === "hybrid" ? `
+                <div class="mt-2 text-[11px] ${q.audioBuffer ? "text-emerald-700" : "text-rose-600"} font-semibold">
+                  ${q.audioBuffer ? "✅ Ribbon đã có âm thanh (" + fmtTime(bufDur(q)) + "). Ô kịch bản chỉ cần phần Example (nếu có)." : "⚠️ Hãy tải file MP3/WAV lên Ribbon (mục 3 bên dưới) và cắt đoạn cần phát."}
+                </div>` : ""}
+              </div>
+            </div>
+
             <!-- HÀNG 1: CHÈN NHANH LỜI DẪN TIỂU HỌC / THCS -->
             <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -816,8 +873,8 @@ Boy: I have four.`;
         r.a = 0; r.b = 0; r.cursor = 0;
         ribbonSetBuffer(idx, toMono(decoded), file.name, true);
         r.v0 = 0; r.v1 = bufDur(q);
-        q.audioMode = "uploaded";
-        refreshRibbon(idx);
+        q.audioMode = "hybrid";
+        renderAllQuestions();
         toast(`✅ Đã tải <b>${escapeHtml(file.name)}</b> (${fmtTime(decoded.duration)}). Question ${idx + 1} sẽ dùng file này.`, "ok");
       } catch (e) {
         toast("❌ Trình duyệt không đọc được file này. Hãy thử file MP3 hoặc WAV.", "err");
@@ -832,10 +889,9 @@ Boy: I have four.`;
 
     function setAudioMode(idx, mode) {
       const q = questions[idx];
-      if (mode === "uploaded" && !q.audioBuffer) toast("Hãy tải file âm thanh lên Ribbon trước", "warn");
+      if (mode === "hybrid" && !q.audioBuffer) toast("Chế độ ③: hãy tải file âm thanh lên Ribbon (mục 3) rồi cắt đoạn cần phát", "warn");
       q.audioMode = mode;
-      refreshRibbon(idx);
-      scheduleAutosave();
+      renderAllQuestions();
     }
 
     // ---------- Giao diện Ribbon ----------
@@ -843,17 +899,16 @@ Boy: I have four.`;
       const q = questions[idx];
       const has = !!q.audioBuffer;
       const r = rb(q);
-      const useFile = q.audioMode === "uploaded";
+      const useFile = getReadMode(q) === "hybrid";
       const selLen = Math.max(0, r.b - r.a);
       const btn = "px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed";
       const dis = has ? "" : "disabled";
       return `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-bold text-slate-800">🎛️ 3. Ribbon âm thanh (cắt / dán file tải lên)</span>
-          <div class="inline-flex rounded-lg bg-white p-0.5 border border-slate-300 text-[11px]" title="Chọn nguồn âm thanh cho Question này khi xuất file">
-            <button onclick="setAudioMode(${idx}, 'tts')" class="px-2.5 py-1 rounded-md font-semibold ${!useFile ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">🤖 Đọc từ kịch bản</button>
-            <button onclick="setAudioMode(${idx}, 'uploaded')" class="px-2.5 py-1 rounded-md font-semibold ${useFile ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">🎵 Dùng file trên Ribbon</button>
-          </div>
+          ${useFile
+            ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">✅ Đang dùng khi xuất file (chế độ ③)</span>`
+            : `<button onclick="setAudioMode(${idx}, 'hybrid')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-400 text-emerald-700 hover:bg-emerald-50 text-[11px] font-semibold" title="Chuyển Question này sang chế độ ③">Dùng Ribbon khi xuất (chế độ ③)</button>`}
         </div>
 
         ${has ? `
@@ -1322,8 +1377,8 @@ Boy: I have four.`;
         nb.getChannelData(0).set(clipData);
         r.a = r.b = r.cursor = 0;
         ribbonSetBuffer(idx, nb, label || "Doan_am_thanh.wav");
-        q.audioMode = "uploaded";
-        refreshRibbon(idx);
+        q.audioMode = "hybrid";
+        renderAllQuestions();
         return;
       }
       const old = q.audioBuffer.getChannelData(0);
@@ -1405,9 +1460,9 @@ Boy: I have four.`;
       const r = rb(q);
       r.undo.push({ buf: q.audioBuffer, name: q.fileName });
       q.audioBuffer = null; q.fileName = "";
-      q.audioMode = "tts";
+      if (getReadMode(q) === "hybrid") q.audioMode = "roles";
       r.a = r.b = r.cursor = 0;
-      refreshRibbon(idx);
+      renderAllQuestions();
       toast("Đã gỡ file. Question này quay lại đọc từ kịch bản.", "ok");
     }
 
@@ -2251,10 +2306,59 @@ Boy: I have four.`;
         : "";
     }
 
+    // Mỗi nhân vật 1 giọng riêng: nhân vật đầu tiên của mỗi giới dùng giọng đã chọn,
+    // nhân vật cùng giới tiếp theo (vd. Girl và Woman) được tự gán giọng khác để dễ phân biệt
+    function buildSpeakerVoiceMap(q, utterances) {
+      const map = new Map();
+      const used = { male: [], female: [] };
+      const chosen = { male: resolveRoleVoice(q, "male"), female: resolveRoleVoice(q, "female") };
+      for (const u of utterances) {
+        if (u.isNumberLabel || u.speaker === "Narrator" || map.has(u.speaker)) continue;
+        const g = u.gender === "male" ? "male" : "female";
+        const n = used[g].length;
+        let voice = chosen[g];
+        if (n > 0) {
+          const pool = getVoiceList(g).map(v => v.id).filter(id => id !== chosen.male && id !== chosen.female && !used[g].includes(id));
+          voice = pool[0] || chosen[g];
+        }
+        used[g].push(voice);
+        map.set(u.speaker, voice);
+      }
+      return map;
+    }
+
+    function getReadMode(q) {
+      const m = q.audioMode;
+      if (m === "plain" || m === "hybrid" || m === "roles") return m;
+      return m === "uploaded" ? "hybrid" : "roles";
+    }
+
     async function buildQuestionSegments(q, qNum, wait5, subGap, wait20, repeatCueMode) {
       const segments = [];
       const narratorVoice = getNarratorVoice();
+      const mode = getReadMode(q);
+      const plainVoice = ensureQuestionVoices(q)[getEngine()][q.plainGender === "male" ? "male" : "female"];
+      // Chọn giọng cho từng câu theo chế độ đọc
+      const parsed = parseQuestionScript(q.scriptText || "");
+      const speakerVoices = buildSpeakerVoiceMap(q, [...parsed.example, ...parsed.items.flat()]);
+      const voiceFor = (u) => {
+        if (u.isNumberLabel) return narratorVoice;
+        if (mode === "plain") return plainVoice;
+        return speakerVoices.get(u.speaker) || resolveRoleVoice(q, u.gender);
+      };
+      const pushRepeatCue = async () => {
+        if (repeatCueMode === "both") {
+          segments.push(createBeepBuffer(2));
+          segments.push(createSilenceBuffer(0.5));
+          segments.push(await synthesizeSpeechBuffer("Now, listen again.", narratorVoice, 0.95, 0));
+        } else if (repeatCueMode === "phrase") {
+          segments.push(await synthesizeSpeechBuffer("Now, listen again.", narratorVoice, 0.95, 0));
+        } else {
+          segments.push(createBeepBuffer(2));
+        }
+      };
 
+      // 1. "Question X" + lời dẫn
       segments.push(await synthesizeSpeechBuffer(`Question ${qNum}.`, narratorVoice, 0.95, 0));
       segments.push(createSilenceBuffer(0.7));
       if (q.instruction.trim()) {
@@ -2262,72 +2366,53 @@ Boy: I have four.`;
         segments.push(createSilenceBuffer(1.0));
       }
 
-      if (q.audioMode === "uploaded" && q.audioBuffer) {
-        segments.push(createSilenceBuffer(wait5));
-        segments.push(createBeepBuffer(1));
-        segments.push(createSilenceBuffer(wait5));
-        segments.push(q.audioBuffer);
-        segments.push(createSilenceBuffer(wait5));
-        if (repeatCueMode === "both") {
-          segments.push(createBeepBuffer(2));
-          segments.push(createSilenceBuffer(0.5));
-          segments.push(await synthesizeSpeechBuffer("Now, listen again.", narratorVoice, 0.95, 0));
-        } else if (repeatCueMode === "phrase") {
-          segments.push(await synthesizeSpeechBuffer("Now, listen again.", narratorVoice, 0.95, 0));
-        } else {
-          segments.push(createBeepBuffer(2));
-        }
-        segments.push(createSilenceBuffer(wait5));
-        segments.push(q.audioBuffer);
-      } else {
-        const parsed = parseQuestionScript(q.scriptText);
-        if (parsed.example.length > 0) {
-          segments.push(await synthesizeSpeechBuffer("There is an example.", narratorVoice, 0.95, 0));
-          segments.push(createSilenceBuffer(0.7));
-          for (const u of parsed.example) {
-            const voice = resolveRoleVoice(q, u.gender);
-            segments.push(await synthesizeSpeechBuffer(u.text, voice, q.rate, q.pitch));
-            segments.push(createSilenceBuffer(0.45));
-          }
-        }
-
-        segments.push(createSilenceBuffer(wait5));
-        segments.push(createBeepBuffer(1));
-        segments.push(createSilenceBuffer(wait5));
-
-        const itemBuffers = [];
-        for (const itemGroup of parsed.items) {
-          const singleItemParts = [];
-          for (const u of itemGroup) {
-            const voice = u.isNumberLabel ? narratorVoice : resolveRoleVoice(q, u.gender);
-            const buf = await synthesizeSpeechBuffer(u.text, voice, q.rate, q.pitch);
-            singleItemParts.push(buf);
-            singleItemParts.push(createSilenceBuffer(0.45));
-          }
-          const combinedItem = concatAudioBuffers(singleItemParts);
-          itemBuffers.push(combinedItem);
-          segments.push(combinedItem);
-          segments.push(createSilenceBuffer(subGap));
-        }
-
-        segments.push(createSilenceBuffer(wait5));
-        if (repeatCueMode === "both") {
-          segments.push(createBeepBuffer(2));
-          segments.push(createSilenceBuffer(0.5));
-          segments.push(await synthesizeSpeechBuffer("Now, listen again.", narratorVoice, 0.95, 0));
-        } else if (repeatCueMode === "phrase") {
-          segments.push(await synthesizeSpeechBuffer("Now, listen again.", narratorVoice, 0.95, 0));
-        } else {
-          segments.push(createBeepBuffer(2));
-        }
-        segments.push(createSilenceBuffer(wait5));
-
-        for (const combinedItem of itemBuffers) {
-          segments.push(combinedItem);
-          segments.push(createSilenceBuffer(subGap));
+      // 2. "There is an example" + ví dụ (cả 3 chế độ đều đọc ví dụ từ kịch bản nếu có)
+      if (parsed.example.length > 0) {
+        segments.push(await synthesizeSpeechBuffer("There is an example.", narratorVoice, 0.95, 0));
+        segments.push(createSilenceBuffer(0.7));
+        for (const u of parsed.example) {
+          segments.push(await synthesizeSpeechBuffer(u.text, voiceFor(u), q.rate, q.pitch));
+          segments.push(createSilenceBuffer(0.45));
         }
       }
 
+      // 3. Đợi → Beep → Đợi
+      segments.push(createSilenceBuffer(wait5));
+      segments.push(createBeepBuffer(1));
+      segments.push(createSilenceBuffer(wait5));
+
+      // 4. Nội dung chính – lần 1
+      const mainParts = []; // mỗi phần được phát lại ở lần 2
+      if (mode === "hybrid") {
+        if (!q.audioBuffer) throw new Error(`Question ${qNum} đang chọn chế độ ③ nhưng Ribbon chưa có file âm thanh`);
+        mainParts.push(q.audioBuffer);
+      } else {
+        for (const itemGroup of parsed.items) {
+          const parts = [];
+          for (const u of itemGroup) {
+            parts.push(await synthesizeSpeechBuffer(u.text, voiceFor(u), q.rate, q.pitch));
+            parts.push(createSilenceBuffer(0.45));
+          }
+          mainParts.push(concatAudioBuffers(parts));
+        }
+      }
+      const gap = mode === "hybrid" ? 0 : subGap;
+      for (const part of mainParts) {
+        segments.push(part);
+        if (gap) segments.push(createSilenceBuffer(gap));
+      }
+
+      // 5. Đợi → Beep x2 / "Now, listen again" → Đợi → lần 2
+      segments.push(createSilenceBuffer(wait5));
+      await pushRepeatCue();
+      segments.push(createSilenceBuffer(wait5));
+      for (const part of mainParts) {
+        segments.push(part);
+        if (gap) segments.push(createSilenceBuffer(gap));
+      }
+      if (mode === "hybrid") segments.push(createSilenceBuffer(1.0));
+
+      // 6. Kết thúc Question
       segments.push(await synthesizeSpeechBuffer(`This is the end of Question ${qNum}.`, narratorVoice, 0.95, 0));
       segments.push(createSilenceBuffer(wait20));
       segments.push(createBeepBuffer(3));
@@ -2347,6 +2432,14 @@ Boy: I have four.`;
       if (provider === "gemini_tts" && !apiKey) {
         document.getElementById("gemini-api-key").focus();
         return updateStatus("⚠️ Vui lòng dán <b>Gemini API Key</b> hoặc chuyển sang <b>Giọng AI chạy ngay trên máy</b> (không cần key) rồi bấm xuất lại.", 0);
+      }
+      const missingRibbon = questions.map((q, i) => getReadMode(q) === "hybrid" && !q.audioBuffer ? i + 1 : 0).filter(Boolean);
+      if (missingRibbon.length) {
+        return updateStatus(`⚠️ <b>Question ${missingRibbon.join(", ")}</b> đang chọn chế độ ③ nhưng Ribbon chưa có file âm thanh. Hãy tải file lên Ribbon hoặc chọn chế độ ① / ②.`, 0);
+      }
+      const emptyScript = questions.map((q, i) => getReadMode(q) !== "hybrid" && !parseQuestionScript(q.scriptText || "").items.length ? i + 1 : 0).filter(Boolean);
+      if (emptyScript.length) {
+        return updateStatus(`⚠️ <b>Question ${emptyScript.join(", ")}</b> chưa có nội dung bài nghe. Hãy dán kịch bản, nạp bài mẫu 📚, hoặc bấm 🗑️ để xóa Question đó.`, 0);
       }
 
       const btn = document.getElementById("btn-export-main");
@@ -2394,7 +2487,7 @@ Boy: I have four.`;
         for (let i = 0; i < questions.length; i++) {
           const pct = 25 + Math.round(((i + 1) / questions.length) * 65);
           updateStatus(`✨ Đang tạo giọng đọc cho <b>Question ${i + 1} / ${questions.length}</b>... (vui lòng không đóng trang) <button onclick="cancelExport()" class="ml-1 px-2 py-0.5 rounded bg-rose-600 text-white font-bold">⏹️ Hủy</button>`, pct);
-          markers.push({ label: `Question ${i + 1}` + (questions[i].audioMode === "uploaded" && questions[i].audioBuffer ? " (file Ribbon)" : ""), t: segDur() });
+          markers.push({ label: `Question ${i + 1}` + ({ roles: " (phân vai)", plain: " (1 giọng)", hybrid: " (file Ribbon)" }[getReadMode(questions[i])]), t: segDur() });
           const qSegs = await buildQuestionSegments(questions[i], i + 1, wait5, subGap, wait20, repeatCueMode);
           allSegments.push(...qSegs);
         }
@@ -2457,7 +2550,8 @@ Boy: I have four.`;
           savedAt: Date.now(),
           questions: questions.map(q => ({
             level: q.level, instruction: q.instruction, scriptText: q.scriptText,
-            voices: q.voices, rate: q.rate, pitch: q.pitch
+            voices: q.voices, rate: q.rate, pitch: q.pitch,
+            audioMode: getReadMode(q), plainGender: q.plainGender, libGrade: q.libGrade, libUnit: q.libUnit
           })),
           settings: Object.fromEntries(SETTING_IDS.map(id => [id, document.getElementById(id)?.value]))
         };
@@ -2479,6 +2573,10 @@ Boy: I have four.`;
           q.voices = s.voices || null;
           q.rate = typeof s.rate === "number" ? s.rate : q.rate;
           q.pitch = typeof s.pitch === "number" ? s.pitch : 0;
+          if (["roles", "plain", "hybrid"].includes(s.audioMode)) q.audioMode = s.audioMode;
+          if (s.plainGender) q.plainGender = s.plainGender;
+          if (s.libGrade) q.libGrade = s.libGrade;
+          if (s.libUnit != null) q.libUnit = s.libUnit;
           return q;
         });
         for (const [id, val] of Object.entries(data.settings || {})) {
@@ -2671,6 +2769,1235 @@ Boy: I have four.`;
     }
 
     // =========================================================================
+    // 12. THƯ VIỆN BÀI NGHE MẪU (tự soạn theo chủ đề từng Unit – không sao chép SGK)
+    // =========================================================================
+    // Mỗi bài: [tên chủ đề, lời dẫn, kịch bản, chế độ đọc ("roles" | "plain")]
+    const SAMPLE_LIBRARY = {
+      3: [
+        ["Hello", "Listen and tick.", `Example:
+Lucy: Hello, I'm Lucy.
+Nam: Hi, Lucy. I'm Nam.
+
+Number 1:
+Mai: Good morning, Mr Long.
+Man: Good morning, Mai.
+
+Number 2:
+Ben: Hi, Linda. How are you?
+Linda: I'm fine, thank you.
+
+Number 3:
+Tom: Goodbye, Mary.
+Mary: Bye, Tom. See you later.`],
+        ["Our names", "Listen and number.", `Example:
+Boy: What's your name?
+Girl: My name's Hoa.
+
+Number 1:
+Girl: What's your name?
+Boy: My name's Bill.
+
+Number 2:
+Boy: How old are you, Lan?
+Lan: I'm eight years old.
+
+Number 3:
+Girl: How do you spell your name?
+Boy: P-E-T-E-R. Peter.`],
+        ["Our friends", "Listen and circle A, B or C.", `Example:
+Mai: Who's that?
+Nam: It's Minh. He's my friend.
+
+Number 1:
+Ben: Is that Lucy?
+Mary: Yes, it is. She's my friend.
+
+Number 2:
+Girl: Who's this?
+Boy: It's Tony. He's my classmate.
+
+Number 3:
+Boy: Are they your friends?
+Girl: Yes, they are. They're Anna and Kate.`],
+        ["Our bodies", "Listen and tick.", `Example:
+Woman: What's this?
+Boy: It's my nose.
+
+Number 1:
+Man: What's this?
+Girl: It's my mouth.
+
+Number 2:
+Woman: Touch your head, please.
+Boy: OK. This is my head.
+
+Number 3:
+Man: Open your hands.
+Girl: Here you are. These are my hands.`],
+        ["My hobbies", "Listen and number.", `Example:
+Nam: What's your hobby?
+Linda: I like singing.
+
+Number 1:
+Mai: What's your hobby, Tom?
+Tom: I like swimming.
+
+Number 2:
+Boy: Do you like drawing?
+Girl: Yes, I do. Drawing is my hobby.
+
+Number 3:
+Girl: What's your hobby, Peter?
+Peter: I like playing football.`],
+        ["Our school", "Listen and circle A, B or C.", `Example:
+Boy: Is this our school?
+Girl: Yes, it is. It's big.
+
+Number 1:
+Girl: Is that the library?
+Boy: Yes, it is.
+
+Number 2:
+Boy: Is that the computer room?
+Girl: No, it isn't. It's the music room.
+
+Number 3:
+Girl: Is this our classroom?
+Boy: Yes, it is. It's nice.`],
+        ["Classroom instructions", "Listen and tick.", `Example:
+Woman: Stand up, please.
+Boy: OK, Miss Hien.
+
+Number 1:
+Man: Sit down, please.
+Girl: Yes, Mr Long.
+
+Number 2:
+Girl: May I come in?
+Woman: Yes, you can.
+
+Number 3:
+Boy: May I open the book?
+Man: No, you can't. Close your book, please.`],
+        ["My school things", "Listen and number.", `Example:
+Girl: Do you have a pencil?
+Boy: Yes, I do.
+
+Number 1:
+Boy: Do you have a ruler?
+Girl: No, I don't. I have a rubber.
+
+Number 2:
+Girl: What's this?
+Boy: It's my school bag.
+
+Number 3:
+Boy: Do you have a pen?
+Girl: Yes, I do. Here you are.`],
+        ["Colours", "Listen and circle A, B or C.", `Example:
+Boy: What colour is your book?
+Girl: It's blue.
+
+Number 1:
+Girl: What colour is your pen?
+Boy: It's red.
+
+Number 2:
+Boy: What colour are your pencils?
+Girl: They're green.
+
+Number 3:
+Girl: What colour is your school bag?
+Boy: It's black and yellow.`],
+        ["Break time activities", "Listen and tick.", `Example:
+Mai: What do you do at break time?
+Nam: I play football.
+
+Number 1:
+Ben: What do you do at break time, Linda?
+Linda: I play badminton.
+
+Number 2:
+Girl: What do you do at break time?
+Boy: I play chess with my friends.
+
+Number 3:
+Boy: Do you play hide-and-seek?
+Girl: Yes, I do. I like it very much.`],
+        ["My family", "Listen and number.", `Example:
+Girl: Who's that?
+Boy: It's my father.
+
+Number 1:
+Boy: Who's that woman?
+Girl: She's my mother.
+
+Number 2:
+Girl: How old is your brother?
+Boy: He's ten years old.
+
+Number 3:
+Boy: Who's that girl?
+Girl: She's my sister. Her name is Lan.`],
+        ["Jobs", "Listen and circle A, B or C.", `Example:
+Boy: What's his job?
+Girl: He's a doctor.
+
+Number 1:
+Girl: What's her job?
+Boy: She's a teacher.
+
+Number 2:
+Boy: Is your father a farmer?
+Girl: No, he isn't. He's a driver.
+
+Number 3:
+Girl: What's your mother's job?
+Boy: She's a nurse.`],
+        ["My house", "Listen and tick.", `Example:
+Girl: Where's the living room?
+Boy: It's here.
+
+Number 1:
+Boy: Is there a kitchen?
+Girl: Yes, there is.
+
+Number 2:
+Girl: Where's the bathroom?
+Boy: It's there, next to the bedroom.
+
+Number 3:
+Boy: Is there a garden in your house?
+Girl: Yes, there is. It's big.`],
+        ["My bedroom", "Listen and number.", `Example:
+Girl: Is there a bed in your room?
+Boy: Yes, there is.
+
+Number 1:
+Boy: Where's the lamp?
+Girl: It's on the desk.
+
+Number 2:
+Girl: Are there two chairs?
+Boy: No, there aren't. There is one chair.
+
+Number 3:
+Boy: Where's your doll?
+Girl: It's under the bed.`],
+        ["At the dining table", "Listen and circle A, B or C.", `Example:
+Boy: Would you like some fish?
+Girl: Yes, please.
+
+Number 1:
+Girl: Would you like some bread?
+Boy: No, thanks.
+
+Number 2:
+Boy: What would you like to drink?
+Girl: I'd like some milk, please.
+
+Number 3:
+Girl: Would you like some rice?
+Boy: Yes, please. I'm hungry.`],
+        ["My pets", "Listen and tick.", `Example:
+Girl: Do you have a dog?
+Boy: Yes, I do.
+
+Number 1:
+Boy: Do you have any cats?
+Girl: Yes, I have two cats.
+
+Number 2:
+Girl: How many goldfish do you have?
+Boy: I have three goldfish.
+
+Number 3:
+Boy: Do you have a rabbit?
+Girl: No, I don't. I have a parrot.`],
+        ["Our toys", "Listen and number.", `Example:
+Boy: What toys do you like?
+Girl: I like dolls.
+
+Number 1:
+Girl: Do you have a robot?
+Boy: Yes, I do.
+
+Number 2:
+Boy: How many teddy bears do you have?
+Girl: I have four teddy bears.
+
+Number 3:
+Girl: Does he have a car?
+Boy: Yes, he does. He has a big red car.`],
+        ["Playing and doing", "Listen and circle A, B or C.", `Example:
+Girl: What are you doing?
+Boy: I'm reading.
+
+Number 1:
+Boy: What are you doing, Mai?
+Mai: I'm drawing a picture.
+
+Number 2:
+Girl: What's he doing?
+Boy: He's listening to music.
+
+Number 3:
+Boy: What are they doing?
+Girl: They're playing basketball.`],
+        ["Outdoor activities", "Listen and tick.", `Example:
+Boy: What's she doing?
+Girl: She's skipping.
+
+Number 1:
+Girl: What's he doing in the park?
+Boy: He's flying a kite.
+
+Number 2:
+Boy: What are they doing?
+Girl: They're cycling.
+
+Number 3:
+Girl: What's your brother doing?
+Boy: He's skating in the yard.`],
+        ["At the zoo", "Listen and number.", `Example:
+Girl: What's that animal?
+Boy: It's a monkey.
+
+Number 1:
+Boy: What's the elephant doing?
+Girl: It's eating.
+
+Number 2:
+Girl: What's that?
+Boy: It's a tiger. It's big.
+
+Number 3:
+Boy: What are the monkeys doing?
+Girl: They're climbing.`]
+      ],
+      4: [
+        ["My friends", "Listen and tick.", `Example:
+Mai: Where are you from, Tom?
+Tom: I'm from America.
+
+Number 1:
+Nam: Where are you from, Lucy?
+Lucy: I'm from Britain.
+
+Number 2:
+Girl: What nationality is he?
+Boy: He's Japanese.
+
+Number 3:
+Boy: Where's she from?
+Girl: She's from Australia. She's Australian.`],
+        ["Time and daily routines", "Listen and number.", `Example:
+Boy: What time is it?
+Girl: It's seven o'clock.
+
+Number 1:
+Girl: What time do you get up?
+Boy: I get up at six fifteen.
+
+Number 2:
+Boy: What time do you have breakfast?
+Girl: At six thirty.
+
+Number 3:
+Girl: What time do you go to bed?
+Boy: I go to bed at nine o'clock.`],
+        ["My week", "Listen and circle A, B or C.", `Example:
+Girl: What day is it today?
+Boy: It's Monday.
+
+Number 1:
+Boy: What do you do on Tuesdays?
+Girl: I go swimming.
+
+Number 2:
+Girl: When do you have English?
+Boy: I have it on Wednesdays and Fridays.
+
+Number 3:
+Boy: What do you do at the weekend?
+Girl: I visit my grandparents.`],
+        ["My birthday party", "Listen and tick.", `Example:
+Boy: When's your birthday?
+Girl: It's in May.
+
+Number 1:
+Girl: When's your birthday, Peter?
+Peter: It's on the fifth of October.
+
+Number 2:
+Boy: What do you want for your birthday?
+Girl: I want a new bike.
+
+Number 3:
+Girl: What food is there at the party?
+Boy: There are some sweets and a big cake.`],
+        ["Things we can do", "Listen and number.", `Example:
+Girl: Can you swim?
+Boy: Yes, I can.
+
+Number 1:
+Boy: Can you play the piano?
+Girl: No, I can't. But I can play the guitar.
+
+Number 2:
+Girl: What can your brother do?
+Boy: He can ride a horse.
+
+Number 3:
+Boy: Can she dance?
+Girl: Yes, she can. She dances very well.`],
+        ["Our school facilities", "Listen and circle A, B or C.", `Example:
+Boy: Where's your school?
+Girl: It's in Hoa Binh Village.
+
+Number 1:
+Girl: Is there a gym at your school?
+Boy: Yes, there is.
+
+Number 2:
+Boy: How many classrooms are there?
+Girl: There are twenty classrooms.
+
+Number 3:
+Girl: Where's the computer room?
+Boy: It's on the second floor.`],
+        ["Our timetables", "Listen and tick.", `Example:
+Girl: What subjects do you have today?
+Boy: I have Maths and Vietnamese.
+
+Number 1:
+Boy: When do you have Science?
+Girl: I have it on Thursdays.
+
+Number 2:
+Girl: How many lessons do you have on Monday?
+Boy: I have five lessons.
+
+Number 3:
+Boy: Do you have English today?
+Girl: No, I don't. I have Music and Art.`],
+        ["My favourite subjects", "Listen and number.", `Example:
+Boy: What's your favourite subject?
+Girl: It's English.
+
+Number 1:
+Girl: What's your favourite subject, Nam?
+Nam: It's Maths. I like numbers.
+
+Number 2:
+Boy: Why do you like Art?
+Girl: Because I like drawing.
+
+Number 3:
+Girl: Who's your English teacher?
+Boy: Miss Lan is my English teacher.`],
+        ["Our sports day", "Listen and circle A, B or C.", `Example:
+Boy: When is the sports day?
+Girl: It's in October.
+
+Number 1:
+Girl: What are you going to do on sports day?
+Boy: I'm going to play basketball.
+
+Number 2:
+Boy: Where is the sports day?
+Girl: It's in the school playground.
+
+Number 3:
+Girl: Did you win the race?
+Boy: Yes, I did. I was very happy.`],
+        ["Our summer holidays", "Listen and tick.", `Example:
+Girl: Where were you last summer?
+Boy: I was at the beach.
+
+Number 1:
+Boy: What did you do there?
+Girl: I swam in the sea.
+
+Number 2:
+Girl: Where were you last weekend, Tom?
+Tom: I was in the countryside.
+
+Number 3:
+Boy: Did you visit Ha Long Bay?
+Girl: Yes, I did. It was beautiful.`],
+        ["My home", "Listen and number.", `Example:
+Boy: Where do you live?
+Girl: I live in a flat in the city.
+
+Number 1:
+Girl: What's your address?
+Boy: It's 25 Tran Phu Street.
+
+Number 2:
+Boy: Do you live in a house?
+Girl: Yes, I do. It's in a quiet village.
+
+Number 3:
+Girl: What's your street like?
+Boy: It's busy and noisy.`],
+        ["Jobs", "Listen and circle A, B or C.", `Example:
+Boy: Where does your father work?
+Girl: He works in a hospital.
+
+Number 1:
+Girl: What does your mother do?
+Boy: She's a farmer. She works on a farm.
+
+Number 2:
+Boy: Where does a teacher work?
+Girl: At a school.
+
+Number 3:
+Girl: What does your uncle do?
+Boy: He's a worker. He works in a factory.`],
+        ["Appearance", "Listen and tick.", `Example:
+Girl: What does your brother look like?
+Boy: He's tall.
+
+Number 1:
+Boy: What does your sister look like?
+Girl: She has long hair and big eyes.
+
+Number 2:
+Girl: Who is taller, you or your friend?
+Boy: My friend is taller than me.
+
+Number 3:
+Boy: What does your grandmother look like?
+Girl: She's short and slim.`],
+        ["Daily activities", "Listen and number.", `Example:
+Boy: What do you do in the morning?
+Girl: I do morning exercise.
+
+Number 1:
+Girl: What do you do in the afternoon?
+Boy: I do my homework.
+
+Number 2:
+Boy: What does your mother do in the evening?
+Girl: She cooks dinner.
+
+Number 3:
+Girl: How often do you clean your room?
+Boy: Twice a week.`],
+        ["My family's weekends", "Listen and circle A, B or C.", `Example:
+Girl: What does your family do at the weekend?
+Boy: We go to the cinema.
+
+Number 1:
+Boy: What did your father do last Sunday?
+Girl: He watered the flowers.
+
+Number 2:
+Girl: Where did you go last Saturday?
+Boy: I went to the supermarket with my mother.
+
+Number 3:
+Boy: What does your sister do on Sundays?
+Girl: She plays the piano.`],
+        ["Weather", "Listen and tick.", `Example:
+Boy: What's the weather like today?
+Girl: It's sunny.
+
+Number 1:
+Girl: What's the weather like in Ha Noi?
+Boy: It's cold and windy.
+
+Number 2:
+Boy: Was it rainy yesterday?
+Girl: Yes, it was.
+
+Number 3:
+Girl: What's the weather like in summer?
+Boy: It's hot.`],
+        ["In the city", "Listen and number.", `Example:
+Girl: Excuse me. Where's the post office?
+Boy: It's next to the bank.
+
+Number 1:
+Boy: Where's the bookshop?
+Girl: Go straight. It's on your left.
+
+Number 2:
+Girl: Is there a park near here?
+Boy: Yes, there is. It's opposite the museum.
+
+Number 3:
+Boy: How can I get to the zoo?
+Girl: Turn right. It's at the end of the street.`],
+        ["At the shopping centre", "Listen and circle A, B or C.", `Example:
+Woman: Can I help you?
+Boy: Yes. I'd like a T-shirt.
+
+Number 1:
+Girl: How much is this skirt?
+Woman: It's ninety thousand dong.
+
+Number 2:
+Boy: How much are these shoes?
+Man: They're two hundred thousand dong.
+
+Number 3:
+Girl: Which floor is the toy shop on?
+Man: It's on the third floor.`],
+        ["The animal world", "Listen and tick.", `Example:
+Girl: What animal do you like?
+Boy: I like elephants.
+
+Number 1:
+Boy: Why do you like monkeys?
+Girl: Because they're funny.
+
+Number 2:
+Girl: What can kangaroos do?
+Boy: They can jump very high.
+
+Number 3:
+Boy: Do you like crocodiles?
+Girl: No, I don't. They're scary.`],
+        ["At summer camp", "Listen and number.", `Example:
+Girl: What did you do at summer camp?
+Boy: I made new friends.
+
+Number 1:
+Boy: What did you do yesterday?
+Girl: We played games around the campfire.
+
+Number 2:
+Girl: Where did you sleep?
+Boy: We slept in a big tent.
+
+Number 3:
+Boy: What did you eat at the camp?
+Girl: We ate grilled fish and corn.`]
+      ],
+      5: [
+        ["All about me!", "Listen and tick.", `Example:
+Boy: What's your name?
+Girl: My name's Mai. I'm in class 5A.
+
+Number 1:
+Girl: What's your address, Nam?
+Nam: It's 81 Hai Ba Trung Street.
+
+Number 2:
+Boy: What are you like?
+Girl: I'm friendly and kind.
+
+Number 3:
+Girl: What's your favourite food?
+Boy: It's chicken and rice.`],
+        ["Our homes", "Listen and number.", `Example:
+Girl: Where do you live?
+Boy: I live in a tower.
+
+Number 1:
+Boy: What's your village like?
+Girl: It's quiet and pretty.
+
+Number 2:
+Girl: Do you live in a house or a flat?
+Boy: I live in a flat on the tenth floor.
+
+Number 3:
+Boy: Who do you live with?
+Girl: I live with my parents and my grandparents.`],
+        ["My foreign friends", "Listen and circle A, B or C.", `Example:
+Mai: Who's your foreign friend?
+Nam: It's Jack. He's from Australia.
+
+Number 1:
+Girl: What's he like?
+Boy: He's clever and funny.
+
+Number 2:
+Boy: What nationality is Linda?
+Girl: She's English.
+
+Number 3:
+Girl: How do you talk to your foreign friend?
+Boy: We chat on the Internet every Sunday.`],
+        ["Our free-time activities", "Listen and tick.", `Example:
+Boy: What do you do in your free time?
+Girl: I watch cartoons.
+
+Number 1:
+Girl: What does your brother do in his free time?
+Boy: He goes fishing.
+
+Number 2:
+Boy: How often do you go to the cinema?
+Girl: Once a month.
+
+Number 3:
+Girl: What do you like doing at the weekend?
+Boy: I like riding my bike in the park.`],
+        ["My future job", "Listen and number.", `Example:
+Girl: What would you like to be in the future?
+Boy: I'd like to be a pilot.
+
+Number 1:
+Boy: Why would you like to be a doctor?
+Girl: Because I want to help sick people.
+
+Number 2:
+Girl: What would you like to be, Tom?
+Tom: I'd like to be a writer.
+
+Number 3:
+Boy: Where would you like to work?
+Girl: I'd like to work in a big school. I want to be a teacher.`],
+        ["Our school rooms", "Listen and circle A, B or C.", `Example:
+Boy: Where's the art room?
+Girl: It's on the first floor.
+
+Number 1:
+Girl: How do I get to the library?
+Boy: Go up the stairs and turn left.
+
+Number 2:
+Boy: Where's the music room?
+Girl: It's next to the computer room.
+
+Number 3:
+Girl: Is the gym on the ground floor?
+Boy: Yes, it is. It's behind the canteen.`],
+        ["Our favourite school activities", "Listen and tick.", `Example:
+Girl: What school activity do you like?
+Boy: I like doing projects.
+
+Number 1:
+Boy: Why do you like reading books?
+Girl: Because it's interesting.
+
+Number 2:
+Girl: Do you like solving maths problems?
+Boy: Yes, I do. It's fun.
+
+Number 3:
+Boy: What club are you in?
+Girl: I'm in the English club.`],
+        ["In our classroom", "Listen and number.", `Example:
+Boy: Where's the map?
+Girl: It's on the wall.
+
+Number 1:
+Girl: Where are the books?
+Boy: They're on the bookshelf.
+
+Number 2:
+Boy: Where's the teacher's desk?
+Girl: It's in front of the board.
+
+Number 3:
+Girl: Is the clock above the door?
+Boy: Yes, it is.`],
+        ["Our outdoor activities", "Listen and circle A, B or C.", `Example:
+Girl: What did you do at the park?
+Boy: I played volleyball.
+
+Number 1:
+Boy: Where were you last Saturday?
+Girl: I was at the sports centre.
+
+Number 2:
+Girl: Did you go camping?
+Boy: Yes, I did. It was great.
+
+Number 3:
+Boy: What did your friends do on the beach?
+Girl: They built sandcastles.`],
+        ["Our school trip", "Listen and tick.", `Example:
+Boy: Where did you go on your school trip?
+Girl: I went to Bai Dinh Pagoda.
+
+Number 1:
+Girl: How did you get there?
+Boy: We went by coach.
+
+Number 2:
+Boy: What did you do at the museum?
+Girl: We looked at old things and took photos.
+
+Number 3:
+Girl: Did you enjoy the trip?
+Boy: Yes, I did. It was really fun.`],
+        ["Family time", "Listen and number.", `Example:
+Girl: What do you often do with your family?
+Boy: We often have dinner together.
+
+Number 1:
+Boy: What did you do last weekend?
+Girl: I visited my grandparents with my parents.
+
+Number 2:
+Girl: Where will you go next summer?
+Boy: We'll go to Da Nang.
+
+Number 3:
+Boy: What does your father do with you?
+Girl: He helps me with my homework.`],
+        ["Our Tet holiday", "Listen and circle A, B or C.", `Example:
+Boy: What do you do at Tet?
+Girl: I get lucky money.
+
+Number 1:
+Girl: What will you wear at Tet?
+Boy: I'll wear new clothes.
+
+Number 2:
+Boy: What food do people make at Tet?
+Girl: They make banh chung.
+
+Number 3:
+Girl: Where will you go on the first day of Tet?
+Boy: I'll visit my relatives.`],
+        ["Our special days", "Listen and tick.", `Example:
+Girl: When is Teachers' Day?
+Boy: It's on the twentieth of November.
+
+Number 1:
+Boy: What do you do on Teachers' Day?
+Girl: I give flowers to my teachers.
+
+Number 2:
+Girl: When is Children's Day?
+Boy: It's on the first of June.
+
+Number 3:
+Boy: What did you do on your birthday?
+Girl: I had a party with my friends.`],
+        ["Staying healthy", "Listen and number.", `Example:
+Boy: What do you do to stay healthy?
+Girl: I eat a lot of fruit.
+
+Number 1:
+Girl: How often do you do exercise?
+Boy: Every morning.
+
+Number 2:
+Boy: Should I eat a lot of sweets?
+Girl: No, you shouldn't. They're bad for your teeth.
+
+Number 3:
+Girl: What does your sister do to stay healthy?
+Boy: She goes jogging after school.`],
+        ["Our health", "Listen and circle A, B or C.", `Example:
+Girl: What's the matter with you?
+Boy: I have a headache.
+
+Number 1:
+Boy: What's the matter, Lucy?
+Lucy: I have a toothache.
+
+Number 2:
+Girl: What should he do?
+Boy: He should go to the doctor.
+
+Number 3:
+Boy: What's wrong with her?
+Girl: She has a sore throat. She should drink warm water.`],
+        ["Seasons and the weather", "Listen and tick.", `Example:
+Boy: What's the weather like in spring?
+Girl: It's warm.
+
+Number 1:
+Girl: What's your favourite season?
+Boy: It's autumn. It's cool.
+
+Number 2:
+Boy: What's the weather like in winter in Ha Noi?
+Girl: It's cold and dry.
+
+Number 3:
+Girl: What will the weather be like tomorrow?
+Boy: It will be rainy.`],
+        ["Stories for children", "Listen and number.", `Example:
+Girl: What story are you reading?
+Boy: I'm reading The Fox and the Crow.
+
+Number 1:
+Boy: What's the main character like?
+Girl: She's kind and hard-working.
+
+Number 2:
+Girl: What do you think of the story?
+Boy: I think it's very interesting.
+
+Number 3:
+Boy: Who's your favourite character?
+Girl: The little rabbit. He's clever.`],
+        ["Means of transport", "Listen and circle A, B or C.", `Example:
+Boy: How do you go to school?
+Girl: I go to school by bike.
+
+Number 1:
+Girl: How did you get to Hue?
+Boy: I went there by train.
+
+Number 2:
+Boy: How does your father go to work?
+Girl: He goes by motorbike.
+
+Number 3:
+Girl: How will you travel to Phu Quoc?
+Boy: We'll go by plane.`],
+        ["Places of interest", "Listen and tick.", `Example:
+Girl: Where did you go last summer?
+Boy: I went to Hoi An Ancient Town.
+
+Number 1:
+Boy: What's Ha Long Bay like?
+Girl: It's beautiful and peaceful.
+
+Number 2:
+Girl: Would you like to visit the Temple of Literature?
+Boy: Yes, I would. It's very old.
+
+Number 3:
+Boy: What did you see in Sa Pa?
+Girl: I saw mountains and rice fields.`],
+        ["Our summer holidays", "Listen and number.", `Example:
+Boy: Where are you going this summer?
+Girl: I'm going to Nha Trang.
+
+Number 1:
+Girl: Who are you going with?
+Boy: I'm going with my family.
+
+Number 2:
+Boy: What are you going to do there?
+Girl: I'm going to swim and eat seafood.
+
+Number 3:
+Girl: How long are you going to stay?
+Boy: For five days.`]
+      ],
+      6: [
+        ["My new school", "Listen and decide whether the statements are True or False.", `Mai: Hi, Nick. How is your new school?
+Nick: It's great, Mai. It's big and it has a large garden.
+Mai: Do you wear a uniform?
+Nick: Yes, we do. We wear blue shirts and black trousers.
+Mai: What subjects do you have today?
+Nick: I have Maths, Science and English. Science is my favourite subject.
+Mai: Who is your new friend?
+Nick: His name is Phong. He sits next to me and he's very helpful.`, "roles"],
+        ["My house", "Listen to the passage and choose the best option to complete each sentence.", `Hello, my name is Linh. I live in a town house with my family. There are five rooms in my house: a living room, a kitchen, a bathroom and two bedrooms. My favourite room is my bedroom. In my bedroom, there is a bed, a desk and a big wardrobe. There is a picture of my family on the wall. My desk is next to the window, so I can see the garden when I do my homework. I love my house because it is cosy and bright.`, "plain"],
+        ["My friends", "Listen and decide whether the statements are True or False.", `Phong: Who is the girl with long black hair, Lucy?
+Lucy: That's Mai, my best friend.
+Phong: What is she like?
+Lucy: She's kind and creative. She often helps me with my Art homework.
+Phong: What are you doing this weekend?
+Lucy: We're going to the book fair on Saturday morning.
+Phong: Can I come with you?
+Lucy: Of course! Let's meet at the school gate at eight o'clock.`, "roles"],
+        ["My neighbourhood", "Listen to the conversation and fill in each blank with one word.", `Tom: Excuse me, is there a cinema near here?
+Woman: Yes, there is. Go along this street and take the second turning on the left.
+Tom: Is it far from here?
+Woman: No, it isn't. It's about five minutes on foot. The cinema is between the bakery and the art gallery.
+Tom: What's your neighbourhood like?
+Woman: It's peaceful, but it's more crowded than before. There are many new shops and cafés.
+Tom: Thank you very much.
+Woman: You're welcome.`, "roles"],
+        ["Natural wonders of Viet Nam", "Listen to the passage and choose the best option to complete each sentence.", `Ha Long Bay is one of the most famous natural wonders of Viet Nam. It is in Quang Ninh Province. The bay has more than one thousand six hundred islands. Many of them have beautiful caves. Visitors can take a boat trip around the islands, go kayaking or swim at the beaches. The best time to visit Ha Long Bay is from March to May, when the weather is warm and dry. Visitors must not throw rubbish into the water, and they should take only photos with them.`, "plain"],
+        ["Our Tet holiday", "Listen and decide whether the statements are True or False.", `Nick: Mai, what do people in Viet Nam do before Tet?
+Mai: We clean and decorate our houses. My mother buys peach flowers and a lot of food.
+Nick: What should children do at Tet?
+Mai: We should be polite and wear new clothes. We shouldn't break things or argue with anyone.
+Nick: Do you get lucky money?
+Mai: Yes. Our grandparents and parents give us lucky money in red envelopes.
+Nick: That sounds fun. I'd love to celebrate Tet in Viet Nam.`, "roles"],
+        ["Television", "Listen to the conversation and fill in each blank with one word.", `Phong: What's on TV tonight, Lan?
+Lan: There's a cartoon at seven o'clock and a nature programme at eight.
+Phong: I like nature programmes. They're educational.
+Lan: Which channel is it on?
+Phong: It's on VTV7. It's about animals in the Amazon forest.
+Lan: How long is it?
+Phong: It's forty-five minutes long.
+Lan: Great. Let's watch it together after dinner.`, "roles"],
+        ["Sports and games", "Listen to the passage and choose the best option to complete each sentence.", `My name is Duy. I love sports. I play football with my friends every Saturday afternoon in the park near my house. I also go swimming twice a week. Last summer, I took part in a swimming competition at my school and I won a medal. My sister doesn't like sports very much, but she plays chess very well. She thinks chess is good for the brain. Our parents always say that doing sports helps us stay healthy and make new friends.`, "plain"],
+        ["Cities of the world", "Listen and decide whether the statements are True or False.", `Linda: Have you ever been to Sydney, Nam?
+Nam: Yes, I have. I went there with my parents last year.
+Linda: What's it like?
+Nam: It's a big and clean city. The weather was sunny and warm.
+Linda: What did you see there?
+Nam: We visited the Opera House and Bondi Beach. The Opera House is beautiful.
+Linda: What's the food like?
+Nam: It's delicious. I loved the fish and chips.`, "roles"],
+        ["Our houses in the future", "Listen to the passage and choose the best option to complete each sentence.", `In the future, I will live in a smart house by the sea. It will have solar panels on the roof, so it will use energy from the sun. There will be a robot in my house. It will cook meals, wash the dishes and clean the floors. I might have a super smart TV. It will help me to contact my friends and order food online. My house will also have a big garden with many trees and flowers. I think it will be a comfortable and green place to live.`, "plain"],
+        ["Our greener world", "Listen to the conversation and fill in each blank with one word.", `Teacher: What can we do to make our school greener?
+Mi: We can plant more trees in the schoolyard.
+Teacher: Good idea. What else?
+Nam: We can reuse old paper and recycle plastic bottles.
+Teacher: How about saving energy?
+Mi: We should turn off the lights and fans when we leave the classroom.
+Teacher: Excellent. If we all do these things, our school will be cleaner and greener.
+Nam: Let's start a green club this week!`, "roles"],
+        ["Robots", "Listen and decide whether the statements are True or False.", `Phong: Look at this robot, Linda. It's in the robot show next week.
+Linda: Wow! What can it do?
+Phong: It can recognise our faces and talk to us. It can also water plants.
+Linda: Can it do the washing?
+Phong: No, it can't. But in the future, robots will be able to do all the housework.
+Linda: Do you think robots could replace teachers?
+Phong: I don't think so. Robots can't understand our feelings like teachers do.`, "roles"]
+      ],
+      7: [
+        ["Hobbies", "Listen and decide whether the statements are True or False.", `Trang: What's your hobby, Nick?
+Nick: I like collecting coins. I started three years ago.
+Trang: Why do you like it?
+Nick: Each coin has a story. I learn a lot about history and other countries.
+Trang: Is it an expensive hobby?
+Nick: Not really. My relatives often give me old coins from their trips.
+Trang: My hobby is gardening. I grow vegetables with my grandmother at weekends.
+Nick: That's great. Gardening is relaxing and useful.`, "roles"],
+        ["Healthy living", "Listen to the passage and choose the best option to complete each sentence.", `Many teenagers today do not get enough sleep. Doctors say that people at our age need about eight to ten hours of sleep every night. To stay healthy, you should go to bed early and not play computer games late at night. You should also eat more fruit and vegetables and drink plenty of water. Doing exercise, such as cycling or swimming, for about thirty minutes a day is good for your body and your mind. Finally, remember to wash your hands before meals to avoid getting sick.`, "plain"],
+        ["Community service", "Listen to the conversation and fill in each blank with one word.", `Reporter: What community activities has your club done this year, Mai?
+Mai: We have collected old books for children in mountainous areas.
+Reporter: How many books have you collected?
+Mai: About five hundred books so far.
+Reporter: That's impressive. What else have you done?
+Mai: Last month, we cleaned the beach near our school and planted trees along the street.
+Reporter: How do you feel about these activities?
+Mai: We feel happy because we can help our community.`, "roles"],
+        ["Music and arts", "Listen and decide whether the statements are True or False.", `Duong: Are you going to the concert this Saturday, Mai?
+Mai: Yes, I am. My favourite singer is performing there.
+Duong: What kind of music does she sing?
+Mai: Pop music. Her songs are not as loud as rock music, and I love them.
+Duong: I prefer traditional music. I'm learning to play the dan bau.
+Mai: Really? That's difficult.
+Duong: Yes, but my teacher is very patient. I practise every evening.`, "roles"],
+        ["Food and drink", "Listen to the conversation and fill in each blank with one word.", `Mother: Can you help me make an omelette, Nam?
+Nam: Sure, Mum. What do we need?
+Mother: We need three eggs, a little salt, some pepper and some cooking oil.
+Nam: How much oil do we need?
+Mother: Just one tablespoon. First, beat the eggs and add the salt and pepper.
+Nam: Then what?
+Mother: Heat the oil in a pan and pour the eggs in. Cook for about two minutes.
+Nam: It smells delicious!`, "roles"],
+        ["A visit to a school", "Listen to the passage and choose the best option to complete each sentence.", `Last week, our class visited Nguyen Hue Secondary School, a famous school in our city. The school was founded in nineteen ninety-five. It has more than one thousand students and a large library with thousands of books. We visited the science laboratory and watched students do an interesting experiment. Then we joined the English club and played games with the students there. At the end of the visit, we had lunch in the school canteen. It was a useful and enjoyable trip.`, "plain"],
+        ["Traffic", "Listen and decide whether the statements are True or False.", `Oanh: How do you get to school, Tom?
+Tom: I usually cycle. It takes about fifteen minutes.
+Oanh: Is the road safe?
+Tom: It's quite busy in the morning, so I always wear a helmet and ride carefully.
+Oanh: I go by bus. There are often traffic jams near the market.
+Tom: Do you know any traffic rules?
+Oanh: Yes. We must stop at red lights and we should use the zebra crossing.`, "roles"],
+        ["Films", "Listen to the conversation and fill in each blank with one word.", `Tom: Would you like to see a film tonight, Mai?
+Mai: Good idea. What's on?
+Tom: There's a comedy called Our Holiday. Critics say it's very funny.
+Mai: Who stars in it?
+Tom: A young actor from Ha Noi. He's very popular.
+Mai: What time does it start?
+Tom: At half past seven at the Star Cinema.
+Mai: OK. Let's meet there at seven fifteen.`, "roles"],
+        ["Festivals around the world", "Listen to the passage and choose the best option to complete each sentence.", `The Mid-Autumn Festival is one of the most popular festivals in Viet Nam. It takes place on the fifteenth day of the eighth lunar month, when the moon is full and bright. Before the festival, children make or buy colourful lanterns. On the night of the festival, they walk around the neighbourhood with their lanterns and watch lion dances. Families eat mooncakes and fruit together and enjoy the moon. Many people think it is the happiest festival for children.`, "plain"],
+        ["Energy sources", "Listen and decide whether the statements are True or False.", `Nick: What are you reading, Mai?
+Mai: An article about energy sources. Some sources, like coal and oil, are non-renewable.
+Nick: What does that mean?
+Mai: It means they will run out one day. They also make the air dirty.
+Nick: So what should we use instead?
+Mai: Renewable sources like solar energy and wind energy. They're clean and plentiful.
+Nick: My family has just put solar panels on our roof to save electricity.`, "roles"],
+        ["Travelling in the future", "Listen to the conversation and fill in each blank with one word.", `Phong: How do you think people will travel in the future, Linda?
+Linda: I think we'll use flying cars. They'll be fast and won't cause traffic jams.
+Phong: Will they be expensive?
+Linda: Maybe at first. But they'll run on solar energy, so they'll be eco-friendly.
+Phong: I'd like to try a hyperloop. It can travel at about one thousand kilometres an hour.
+Linda: Wow! Then we can go from Ha Noi to Ho Chi Minh City in less than two hours.`, "roles"],
+        ["English-speaking countries", "Listen to the passage and choose the best option to complete each sentence.", `Australia is a large English-speaking country in the southern part of the world. Its capital is Canberra, but its biggest city is Sydney. Australia is famous for its unique animals, such as kangaroos and koalas. Many tourists visit the Great Barrier Reef to see colourful fish and coral. The weather in Australia is different from that in Viet Nam: when it is summer in Viet Nam, it is winter in Australia. Australians are friendly and they love outdoor activities like surfing and barbecues.`, "plain"]
+      ],
+      8: [
+        ["Leisure time", "Listen and decide whether the statements are True or False.", `Mark: What do you usually do in your leisure time, Mai?
+Mai: I enjoy doing DIY. I make bracelets and photo frames from old things.
+Mark: That's creative. Do you spend much time on it?
+Mai: About two hours at weekends. What about you?
+Mark: I'm keen on cycling. I cycle around the lake with my dad every Sunday morning.
+Mai: Do you spend much time on screens?
+Mark: Not too much. My parents only let me play games for an hour a day.`, "roles"],
+        ["Life in the countryside", "Listen to the passage and choose the best option to complete each sentence.", `Last summer, I spent two weeks with my grandparents in a small village. Life there was very different from life in the city. People got up very early and worked in the rice fields. In the afternoon, I helped my grandmother feed the chickens and collect eggs. The air was fresh and the village was quiet and peaceful. In the evening, children flew kites on the dykes and I joined them. I think the countryside is a wonderful place to relax, although it has fewer entertainment facilities than the city.`, "plain"],
+        ["Teenagers", "Listen to the conversation and fill in each blank with one word.", `Phong: You look worried, Mi. What's the matter?
+Mi: I have three tests next week and I feel a lot of pressure.
+Phong: You should make a study plan and take short breaks.
+Mi: My parents also want me to join a piano class.
+Phong: Talk to them about how you feel. They'll understand.
+Mi: Do you ever feel stressed?
+Phong: Sometimes. When I do, I go jogging or talk to my older brother. It really helps.`, "roles"],
+        ["Ethnic groups of Viet Nam", "Listen and decide whether the statements are True or False.", `Tom: How many ethnic groups are there in Viet Nam, Duong?
+Duong: There are fifty-four ethnic groups.
+Tom: Which group is the largest?
+Duong: The Kinh. The Tay is the second largest group.
+Tom: I visited a stilt house of the Thai people in Mai Chau last year.
+Duong: Did you enjoy it?
+Tom: Yes. The people were friendly, and they wore colourful traditional clothes. I also tried their sticky rice cooked in bamboo tubes.`, "roles"],
+        ["Our customs and traditions", "Listen to the passage and choose the best option to complete each sentence.", `In my family, we have a tradition of having dinner together every evening. Everyone has to be home by seven o'clock. Before eating, children must invite the older people to eat first. It shows respect. During the meal, we talk about our day and share our stories. Another custom in my family is visiting my grandparents on the first day of Tet. We give them wishes for good health and a long life. I think these customs help my family become closer.`, "plain"],
+        ["Lifestyles", "Listen to the conversation and fill in each blank with one word.", `Nick: Is it true that people in Viet Nam greet each other by bowing?
+Mai: Not really. We usually shake hands or nod our heads.
+Nick: In my country, people sometimes hug when they meet friends.
+Mai: Lifestyles are changing here too. Many teenagers now learn online.
+Nick: Do you prefer online lessons?
+Mai: I prefer face-to-face lessons. I can talk with my teachers and friends more easily.`, "roles"],
+        ["Environmental protection", "Listen and decide whether the statements are True or False.", `Tom: Did you watch the programme about water pollution last night, Mi?
+Mi: Yes. Factories dump waste into rivers, and many fish have died.
+Tom: That's terrible. Air pollution is also a big problem in our city.
+Mi: What can we do to help?
+Tom: We can use public transport, plant more trees and save electricity.
+Mi: Our class is going to organise a clean-up day at the park next Sunday.
+Tom: Count me in!`, "roles"],
+        ["Shopping", "Listen to the passage and choose the best option to complete each sentence.", `Shopping habits are changing quickly. In the past, most people went to traditional markets to buy food and clothes. Today, many people shop online because it is convenient and they can compare prices easily. However, online shopping has some disadvantages. Sometimes the products do not look the same as in the photos, and it can take several days to receive them. My mother still prefers the local market because she can choose fresh vegetables and bargain with the sellers.`, "plain"],
+        ["Natural disasters", "Listen to the conversation and fill in each blank with one word.", `Woman: Can you tell us what happened in your village last week?
+Man: There was a big flood after three days of heavy rain.
+Woman: Was anyone injured?
+Man: Luckily, no. But about thirty houses were damaged.
+Woman: How did people help?
+Man: Rescue workers moved families to a safe place, and volunteers gave them food and clean water.
+Woman: What do you need now?
+Man: We need help to repair our houses and the village school.`, "roles"],
+        ["Communication in the future", "Listen and decide whether the statements are True or False.", `Phuc: How do you communicate with your cousin in Canada, Linda?
+Linda: We usually have video conferences at weekends.
+Phuc: Do you think communication will change in the future?
+Linda: Yes. Maybe we'll use holography. You'll see a 3D image of the person in your room.
+Phuc: Wow! And translation devices will help us talk to people from any country.
+Linda: That's right. But I hope people won't forget to talk face to face.`, "roles"],
+        ["Science and technology", "Listen to the passage and choose the best option to complete each sentence.", `Science and technology have changed our lives in many ways. Thanks to the Internet, students can now find information and learn online at any time. In hospitals, doctors use modern machines to find and treat diseases more quickly. In agriculture, farmers use drones to water their crops and check their fields. However, we should use technology wisely. Spending too much time on smartphones can be bad for our eyes and our health. Scientists believe that in the future, technology will help us solve many global problems.`, "plain"],
+        ["Life on other planets", "Listen to the conversation and fill in each blank with one word.", `Nam: Do you believe there is life on other planets, Mi?
+Mi: Maybe. Scientists have found water on Mars, and water is necessary for life.
+Nam: Would you like to travel to Mars one day?
+Mi: Yes, but it's very far. It takes about seven months to get there.
+Nam: What would you take with you?
+Mi: Food, water, oxygen and a special spacesuit. The temperature on Mars is very low.`, "roles"]
+      ],
+      9: [
+        ["Local community", "Listen and decide whether the statements are True or False.", `Mi: What are the places of interest in your neighbourhood, Tom?
+Tom: There's a big park and a craft village where people make conical hats.
+Mi: Have you visited the craft village?
+Tom: Yes, I have. The artisans showed me how to make a hat. It was harder than I thought.
+Mi: What do local people do at the community centre?
+Tom: They take English classes, play sports and organise events for children.`, "roles"],
+        ["City life", "Listen to the passage and choose the best option to complete each sentence.", `Living in a big city has both advantages and disadvantages. On the one hand, cities offer many opportunities for jobs and education. There are also lots of shopping centres, museums and entertainment facilities. On the other hand, city life can be stressful. The streets are often crowded and noisy, and traffic jams happen every day during rush hour. Air pollution is another serious problem. To make city life better, the government is building more parks and improving public transport.`, "plain"],
+        ["Healthy living for teens", "Listen to the conversation and fill in each blank with one word.", `Woman: How can I help you, Phong?
+Phong: I often feel tired and I can't concentrate in class.
+Woman: How many hours do you sleep every night?
+Phong: Only about five hours. I stay up late to finish my homework.
+Woman: You should manage your time better. Make a timetable and finish your work before ten o'clock.
+Phong: Should I stop playing sports?
+Woman: No. Doing sports is good for you. Just try to get eight hours of sleep.`, "roles"],
+        ["Remembering the past", "Listen and decide whether the statements are True or False.", `Mi: Grandpa, what was life like when you were young?
+Grandpa: It was very different. There was no electricity in our village.
+Mi: How did you study at night?
+Grandpa: We used oil lamps. We also walked five kilometres to school every day.
+Mi: What did children do for fun?
+Grandpa: We played traditional games like tug of war and flew kites made from paper and bamboo.
+Mi: That sounds hard, but fun.`, "roles"],
+        ["Our experiences", "Listen to the passage and choose the best option to complete each sentence.", `Last summer, I had an unforgettable experience. I joined a volunteer trip to a mountain village in Ha Giang. We helped teach English to young children and repaired an old classroom. At first, I was nervous because I had never taught before. But the children were very friendly and eager to learn. In the evening, the villagers cooked traditional food for us and taught us their folk songs. This trip taught me to be more independent and to appreciate what I have.`, "plain"],
+        ["Vietnamese lifestyle: then and now", "Listen to the conversation and fill in each blank with one word.", `Nick: Did many generations live together in the past, Mai?
+Mai: Yes. Extended families with grandparents, parents and children were common.
+Nick: And now?
+Mai: Now many people live in nuclear families, especially in cities.
+Nick: How has transport changed?
+Mai: In the past, most people walked or used bicycles. Now motorbikes and cars are more popular.
+Nick: Which lifestyle do you prefer?
+Mai: I like modern life, but I miss the close family bonds of the past.`, "roles"],
+        ["Natural wonders of the world", "Listen and decide whether the statements are True or False.", `Tom: Which natural wonder would you most like to visit, Mi?
+Mi: The Grand Canyon in the United States. It's about four hundred and fifty kilometres long.
+Tom: That's huge! I'd love to see the Amazon rainforest.
+Mi: Why?
+Tom: It has thousands of species of plants and animals. But it's being destroyed by deforestation.
+Mi: We should protect these wonders so that future generations can enjoy them.`, "roles"],
+        ["Tourism", "Listen to the passage and choose the best option to complete each sentence.", `Tourism plays an important role in the economy of Viet Nam. Every year, millions of international tourists come to visit famous places such as Ha Long Bay, Hoi An and Phong Nha Cave. Tourism creates jobs for local people and helps them earn more money. However, too many tourists can cause problems like pollution and damage to historical sites. Eco-tourism is becoming popular because it helps protect the environment and respects local cultures. Tourists are encouraged to reduce waste and follow local rules.`, "plain"],
+        ["World Englishes", "Listen to the conversation and fill in each blank with one word.", `Teacher: How many people speak English around the world?
+Mai: About one and a half billion people, I think.
+Teacher: Right. Is English the official language in many countries?
+Mai: Yes. For example, in the UK, the USA, Australia and Singapore.
+Teacher: What do you do to improve your English?
+Mai: I watch English films with subtitles and practise speaking with my friends in the English club.
+Teacher: Great. Don't be afraid of making mistakes.`, "roles"],
+        ["Planet Earth", "Listen and decide whether the statements are True or False.", `Nam: Do you know that about seventy percent of the Earth's surface is covered by water?
+Linda: Yes. But only a small amount of it is fresh water that we can drink.
+Nam: So we must save water.
+Linda: Exactly. Climate change is also a big threat. The ice at the poles is melting.
+Nam: What can we do?
+Linda: We can use less plastic, plant trees and walk or cycle instead of using cars.`, "roles"],
+        ["Electronic devices", "Listen to the passage and choose the best option to complete each sentence.", `Electronic devices have become an important part of teenagers' lives. Most students today use smartphones, laptops or tablets to study and communicate. These devices help them search for information quickly and join online classes. Smartwatches can even remind them to drink water and do exercise. However, using electronic devices for too long can cause eye problems and poor sleep. Experts advise that teenagers should take a break every thirty minutes and turn off their devices one hour before going to bed.`, "plain"],
+        ["Career choices", "Listen to the conversation and fill in each blank with one word.", `Mi: What do you want to do after you finish school, Phong?
+Phong: I'd like to become an engineer. I'm good at Maths and Physics.
+Mi: Will you go to university?
+Phong: Yes. I'm going to apply to a university of technology. What about you?
+Mi: I'm interested in becoming a chef. I'm going to attend a vocational school.
+Phong: That's a good choice. You're really creative in the kitchen.`, "roles"]
+      ]
+    };
+
+    const GRADE_UNIT_COUNT = { 3: 20, 4: 20, 5: 20, 6: 12, 7: 12, 8: 12, 9: 12 };
+
+    function libraryUnitOptions(grade, selected) {
+      const list = SAMPLE_LIBRARY[grade] || [];
+      return list.map((s, i) => `<option value="${i}" ${String(i) === String(selected) ? "selected" : ""}>Unit ${i + 1}: ${escapeHtml(s[0])}</option>`).join("");
+    }
+
+    function onLibraryGradeChange(idx, grade) {
+      questions[idx].libGrade = grade;
+      questions[idx].libUnit = 0;
+      const sel = document.getElementById(`lib-unit-${idx}`);
+      if (sel) sel.innerHTML = libraryUnitOptions(grade, 0);
+    }
+
+    function loadSample(idx) {
+      const q = questions[idx];
+      const grade = parseInt(document.getElementById(`lib-grade-${idx}`)?.value || "3", 10);
+      const unit = parseInt(document.getElementById(`lib-unit-${idx}`)?.value || "0", 10);
+      const s = (SAMPLE_LIBRARY[grade] || [])[unit];
+      if (!s) return;
+      if (q.scriptText.trim() && !confirm(`Thay nội dung Question ${idx + 1} bằng bài mẫu Khối ${grade} – Unit ${unit + 1}?`)) return;
+      const level = grade <= 5 ? "primary" : "secondary";
+      q.level = level;
+      q.rate = level === "primary" ? 0.9 : 1.0;
+      q.instruction = s[1];
+      q.scriptText = s[2];
+      q.audioMode = s[3] === "plain" ? "plain" : "roles";
+      q.libGrade = grade;
+      q.libUnit = unit;
+      renderAllQuestions();
+      analyzeRolesPreview(idx);
+      toast(`📚 Đã nạp bài mẫu Khối ${grade} – Unit ${unit + 1}: ${escapeHtml(s[0])}`, "ok");
+    }
+
+    // Nạp nhanh cả đề: các Unit liên tiếp vào các Question
+    function loadSampleTest() {
+      const grade = parseInt(document.getElementById("lib-test-grade").value, 10);
+      const from = parseInt(document.getElementById("lib-test-unit").value, 10);
+      const list = SAMPLE_LIBRARY[grade] || [];
+      const count = Math.max(1, questions.length);
+      if (questions.some(q => q.scriptText.trim()) && !confirm(`Thay nội dung ${count} Question bằng bài mẫu Khối ${grade}, từ Unit ${from + 1}?`)) return;
+      stopRibbonPlayback();
+      questions.forEach((q, i) => {
+        const s = list[(from + i) % list.length];
+        const level = grade <= 5 ? "primary" : "secondary";
+        q.level = level; q.rate = level === "primary" ? 0.9 : 1.0;
+        q.instruction = s[1]; q.scriptText = s[2];
+        q.audioMode = s[3] === "plain" ? "plain" : "roles";
+        q.libGrade = grade; q.libUnit = (from + i) % list.length;
+      });
+      renderAllQuestions();
+      toast(`📚 Đã nạp ${count} bài mẫu Khối ${grade} vào ${count} Question`, "ok");
+    }
+
+    function onTestGradeChange(grade) {
+      const sel = document.getElementById("lib-test-unit");
+      if (sel) sel.innerHTML = libraryUnitOptions(grade, 0);
+    }
+
+    function setPlainGender(idx, g) {
+      questions[idx].plainGender = g;
+      scheduleAutosave();
+    }
+
+    // =========================================================================
     // 7. TIỆN ÍCH PHỤ TRỢ
     // =========================================================================
     document.getElementById("intro-music-mode").addEventListener("change", (e) => {
@@ -2705,6 +4032,7 @@ Boy: I have four.`;
     if (restored) toast("💾 Đã mở lại đề đang làm dở lần trước (file âm thanh tải lên cần tải lại)", "ok");
     SETTING_IDS.forEach(id => document.getElementById(id)?.addEventListener("change", scheduleAutosave));
     initCounters();
+    onTestGradeChange(3);
   </script>
 </body>
 </html>
