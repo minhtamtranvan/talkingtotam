@@ -254,8 +254,8 @@
     ];
 
     // Từ khóa nhận diện giới tính tự động khi phân vai hội thoại
-    const MALE_NAMES = new Set(["man", "boy", "male", "father", "dad", "mr", "nam", "ben", "bill", "tom", "tony", "peter", "phong", "minh", "hung", "quan", "long", "david", "john", "alex", "nick", "mark", "paul", "jack", "sam", "kevin", "teacher m", "a"]);
-    const FEMALE_NAMES = new Set(["woman", "girl", "female", "mother", "mom", "mrs", "ms", "miss", "mai", "lan", "hoa", "linh", "mary", "linda", "lucy", "anna", "jenny", "sarah", "kate", "jane", "emily", "susan", "lynn", "lin", "nga", "trang", "nhung", "b"]);
+    const MALE_NAMES = new Set(["man", "boy", "male", "father", "dad", "mr", "nam", "ben", "bill", "tom", "tony", "peter", "phong", "minh", "hung", "quan", "long", "david", "john", "alex", "nick", "mark", "paul", "jack", "sam", "kevin", "tuan", "dung", "hai", "binh", "an", "duc", "khoa", "huy", "son", "viet", "bach", "quang", "thinh", "khang", "bao", "boy1", "boy2", "man1", "man2", "a"]);
+    const FEMALE_NAMES = new Set(["woman", "girl", "female", "mother", "mom", "mrs", "ms", "miss", "mai", "lan", "hoa", "linh", "mary", "linda", "lucy", "anna", "jenny", "sarah", "kate", "jane", "emily", "susan", "lynn", "lin", "nga", "trang", "nhung", "thao", "vy", "ha", "huong", "ngoc", "chi", "hanh", "tram", "phuong", "girl1", "girl2", "woman1", "woman2", "b"]);
 
     // State lưu trữ danh sách các Question (mặc định tạo 4 Question theo yêu cầu)
     let questions = [];
@@ -630,10 +630,11 @@ Boy: I have four.`;
         const text = line.slice(colonIdx + 1).trim();
         const cleanKey = speakerRaw.toLowerCase().replace(/[^a-z\s]/g, "").trim();
 
+        const baseKey = cleanKey.replace(/\s*\d+$/, "").trim();
         let gender = null;
-        if (MALE_NAMES.has(cleanKey) || /\b(boy|man|male|mr|father|dad)\b/i.test(cleanKey)) {
+        if (MALE_NAMES.has(cleanKey) || MALE_NAMES.has(baseKey) || /\b(boy|man|male|mr|father|dad)\b/i.test(cleanKey)) {
           gender = "male";
-        } else if (FEMALE_NAMES.has(cleanKey) || /\b(girl|woman|female|ms|miss|mrs|mother|mom)\b/i.test(cleanKey)) {
+        } else if (FEMALE_NAMES.has(cleanKey) || FEMALE_NAMES.has(baseKey) || /\b(girl|woman|female|ms|miss|mrs|mother|mom)\b/i.test(cleanKey)) {
           gender = "female";
         } else {
           // Tự động luân phiên giọng Nam / Nữ nếu tên nhân vật lạ
@@ -1178,6 +1179,15 @@ Boy: I have four.`;
       });
     }
 
+    function resolveRoleVoice(q, gender) {
+      const maleV = q.maleVoice || "Puck";
+      const femaleV = q.femaleVoice || "Kore";
+      if (gender === "male") {
+        return maleV === femaleV ? (femaleV === "Puck" ? "Charon" : "Puck") : maleV;
+      }
+      return femaleV === maleV ? (maleV === "Kore" ? "Aoede" : "Kore") : femaleV;
+    }
+
     // Tạo AudioBuffer từ Gemini 2.5 Flash TTS API (PCM 16-bit 24kHz -> AudioBuffer)
     async function synthesizeWithGeminiTTS(text, voiceName = "Kore", rate = 1.0, pitch = 0) {
       const apiKey = document.getElementById("gemini-api-key")?.value.trim();
@@ -1192,7 +1202,7 @@ Boy: I have four.`;
       }
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const promptText = `Read the following English listening test line clearly, naturally, at a steady pace for students:\n"${text}"`;
+      const promptText = `Please read aloud the following English text clearly and naturally for a listening test:\n${text}`;
 
       let lastErr = null;
       for (let attempt = 1; attempt <= 2; attempt++) {
@@ -1220,17 +1230,34 @@ Boy: I have four.`;
           }
 
           const data = await res.json();
-          const b64 = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (!b64) throw new Error("API không trả về dữ liệu âm thanh");
+          const parts = data.candidates?.[0]?.content?.parts || [];
+          const audioPart = parts.find(p => (p.inlineData && p.inlineData.data) || (p.inline_data && p.inline_data.data));
+          const inlineObj = audioPart ? (audioPart.inlineData || audioPart.inline_data) : null;
+          const b64 = inlineObj?.data;
+          if (!b64) throw new Error("API không trả về dữ liệu âm thanh (kiểm tra lại model/quota API Key)");
+
+          // Parse sample rate from mimeType if present (e.g. audio/L16;codec=pcm;rate=24000)
+          let sr = 24000;
+          const mime = inlineObj.mimeType || inlineObj.mime_type || "";
+          const rateMatch = mime.match(/rate=(\d+)/i);
+          if (rateMatch) sr = parseInt(rateMatch[1], 10) || 24000;
 
           const bin = atob(b64);
           const bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const pcm16 = new Int16Array(bytes.buffer);
+          const sampleCount = Math.floor(bytes.byteLength / 2);
+          if (sampleCount <= 0) throw new Error("Dữ liệu PCM rỗng");
+
+          const pcm16 = new Int16Array(sampleCount);
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          for (let i = 0; i < sampleCount; i++) {
+            pcm16[i] = view.getInt16(i * 2, true);
+          }
+
           const ctx = getAudioCtx();
-          let buf = ctx.createBuffer(1, pcm16.length, 24000);
+          let buf = ctx.createBuffer(1, sampleCount, sr);
           const ch = buf.getChannelData(0);
-          for (let i = 0; i < pcm16.length; i++) ch[i] = pcm16[i] / 32768.0;
+          for (let i = 0; i < sampleCount; i++) ch[i] = pcm16[i] / 32768.0;
 
           if (Math.abs(rate - 1.0) > 0.01 || pitch !== 0) {
             buf = await adjustSpeedAndPitch(buf, rate, pitch);
@@ -1426,7 +1453,7 @@ Boy: I have four.`;
           segments.push(await synthesizeSpeechBuffer("There is an example.", narratorVoice, 0.95, 0));
           segments.push(createSilenceBuffer(0.7));
           for (const u of parsed.example) {
-            const voice = u.gender === "male" ? q.maleVoice : q.femaleVoice;
+            const voice = resolveRoleVoice(q, u.gender);
             segments.push(await synthesizeSpeechBuffer(u.text, voice, q.rate, q.pitch));
             segments.push(createSilenceBuffer(0.45));
           }
@@ -1440,7 +1467,7 @@ Boy: I have four.`;
         for (const itemGroup of parsed.items) {
           const singleItemParts = [];
           for (const u of itemGroup) {
-            const voice = u.isNumberLabel ? narratorVoice : (u.gender === "male" ? q.maleVoice : q.femaleVoice);
+            const voice = u.isNumberLabel ? narratorVoice : resolveRoleVoice(q, u.gender);
             const buf = await synthesizeSpeechBuffer(u.text, voice, q.rate, q.pitch);
             singleItemParts.push(buf);
             singleItemParts.push(createSilenceBuffer(0.45));
@@ -1534,6 +1561,12 @@ Boy: I have four.`;
         allSegments.push(createSilenceBuffer(1.5));
 
         const finalBuffer = concatAudioBuffers(allSegments);
+        const ch0 = finalBuffer.getChannelData(0);
+        let maxPeak = 0;
+        for (let i = 0; i < ch0.length; i++) {
+          const a = Math.abs(ch0[i]);
+          if (a > maxPeak) maxPeak = a;
+        }
         const wavBlob = audioBufferToWavBlob(finalBuffer);
         const wavUrl = URL.createObjectURL(wavBlob);
 
@@ -1546,7 +1579,11 @@ Boy: I have four.`;
         link.download = "English_Listening_Test.wav";
         box.classList.remove("hidden");
 
-        updateStatus(`🎉 <b>Hoàn tất!</b> File nghe có đầy đủ giọng đọc Gemini AI + tiếng Beep chuẩn. Tổng thời lượng: <b>${formatDuration(finalBuffer.duration)}</b>.`, 100);
+        if (maxPeak < 0.0001) {
+          updateStatus(`⚠️ File WAV đã tạo (<b>${formatDuration(finalBuffer.duration)}</b>) nhưng biên độ âm thanh bằng 0. Hãy bấm <b>🔊 Thử giọng ngay</b> để kiểm tra phản hồi API Key trước.`, 100);
+        } else {
+          updateStatus(`🎉 <b>Hoàn tất!</b> File nghe có đầy đủ giọng đọc phân vai + tiếng Beep chuẩn. Tổng thời lượng: <b>${formatDuration(finalBuffer.duration)}</b>.`, 100);
+        }
       } catch (err) {
         updateStatus(`❌ Lỗi khi tạo giọng đọc: <b>${escapeHtml(err.message)}</b>`, 0);
       } finally {
