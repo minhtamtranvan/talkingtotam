@@ -182,6 +182,13 @@
               <p class="text-[10px] text-slate-500">
                 Lần đầu cần Internet để tải bộ giọng (~90 MB, chỉ tải 1 lần, các lần sau lấy từ bộ nhớ trình duyệt).
               </p>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <label class="font-semibold text-slate-700">Chất lượng giọng:</label>
+                <select id="kokoro-quality" onchange="setKokoroQuality(this.value)" class="flex-1 rounded border border-slate-300 bg-white px-1.5 py-1 text-[11px]">
+                  <option value="q8">Tiêu chuẩn (~90 MB, nhanh – hợp máy yếu)</option>
+                  <option value="fp32">Cao nhất (~330 MB, tự nhiên & mượt hơn, chậm hơn)</option>
+                </select>
+              </div>
               <div class="flex items-center gap-2">
                 <button onclick="preloadKokoro()" id="btn-kokoro-load" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">⬇️ Tải trước bộ giọng</button>
                 <span id="kokoro-status" class="text-[10px] text-slate-600">Chưa tải.</span>
@@ -381,6 +388,7 @@ Boy: I watched the fish.`,
         pitch: 0, // -10 đến +10 semitones/Hz
         audioMode: "roles", // 'roles' phân vai tự động | 'plain' đọc 1 giọng | 'hybrid' lời dẫn + ví dụ rồi phát file Ribbon
         plainGender: "female",
+        kidVoices: level === "primary",
         libGrade: level === "primary" ? 3 : 6,
         libUnit: 0,
         audioBuffer: null,
@@ -523,6 +531,31 @@ Boy: I watched the fish.`,
                   <input type="range" min="-6" max="6" step="1" value="${q.pitch}"
                     oninput="updateSlider(${idx}, 'pitch', this.value)"
                     class="w-full accent-indigo-600 cursor-pointer" />
+                </div>
+              </div>
+              <div class="md:col-span-12 grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-200 ${q.kidVoices === false ? "opacity-60" : ""}">
+                <label class="md:col-span-4 flex items-start gap-2 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" ${q.kidVoices !== false ? "checked" : ""} onchange="setKidVoices(${idx}, this.checked)" class="mt-0.5 accent-indigo-600">
+                  <span><b>🧒 Dùng giọng trẻ em</b> cho nhân vật học sinh (Boy, Girl, Nam, Mai, Lucy...).<br><span class="text-slate-500">Man, Woman, Mother, Teacher... vẫn đọc giọng người lớn.</span></span>
+                </label>
+                <div class="md:col-span-4">
+                  <label class="block text-[11px] font-bold text-sky-700 mb-1">👦 Giọng bé trai:</label>
+                  <select onchange="setQuestionVoice(${idx}, 'boy', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" ${q.kidVoices === false ? "disabled" : ""}>
+                    ${renderVoiceOptions('boy', ensureQuestionVoices(q)[getEngine()].boy)}
+                  </select>
+                </div>
+                <div class="md:col-span-4">
+                  <label class="block text-[11px] font-bold text-rose-600 mb-1">👧 Giọng bé gái:</label>
+                  <select onchange="setQuestionVoice(${idx}, 'girl', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" ${q.kidVoices === false ? "disabled" : ""}>
+                    ${renderVoiceOptions('girl', ensureQuestionVoices(q)[getEngine()].girl)}
+                  </select>
+                </div>
+                <div class="md:col-span-12 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="text-slate-500">Nghe thử giọng:</span>
+                  <button onclick="previewVoice(${idx}, 'boy')" class="px-2 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold">▶ Bé trai</button>
+                  <button onclick="previewVoice(${idx}, 'girl')" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-semibold">▶ Bé gái</button>
+                  <button onclick="previewVoice(${idx}, 'male')" class="px-2 py-0.5 rounded bg-blue-100 hover:bg-blue-200 text-blue-800 font-semibold">▶ Nam</button>
+                  <button onclick="previewVoice(${idx}, 'female')" class="px-2 py-0.5 rounded bg-pink-100 hover:bg-pink-200 text-pink-800 font-semibold">▶ Nữ</button>
                 </div>
               </div>
             </div>
@@ -724,13 +757,13 @@ Boy: I have four.`;
       if (parsed.example.length > 0) {
         html += `<div class="text-teal-700 font-semibold">• Phần Example (phát 1 lần):</div>`;
         parsed.example.forEach(u => {
-          html += `<div class="pl-3">${u.gender === 'male' ? '👨 [Nam]' : '👩 [Nữ]'} <b>${escapeHtml(u.speaker)}:</b> ${escapeHtml(u.text)}</div>`;
+          html += `<div class="pl-3">${roleLabel(questions[idx], u)} <b>${escapeHtml(u.speaker)}:</b> ${escapeHtml(u.text)}</div>`;
         });
       }
       parsed.items.forEach((group, i) => {
         html += `<div class="text-indigo-700 font-semibold mt-1">• Câu con #${i + 1} (tự động phát 2 lần):</div>`;
         group.forEach(u => {
-          html += `<div class="pl-3">${u.gender === 'male' ? '👨 [Nam]' : '👩 [Nữ]'} <b>${escapeHtml(u.speaker)}:</b> ${escapeHtml(u.text)}</div>`;
+          html += `<div class="pl-3">${roleLabel(questions[idx], u)} <b>${escapeHtml(u.speaker)}:</b> ${escapeHtml(u.text)}</div>`;
         });
       });
       if (parsed.example.length === 0 && parsed.items.length === 0) {
@@ -1563,10 +1596,49 @@ Boy: I have four.`;
           { id: "af_sarah", name: "👩 Sarah (Nữ - Mỹ, thân thiện)" },
           { id: "bf_emma", name: "👩 Emma (Nữ - Anh, chuẩn)" },
           { id: "bf_isabella", name: "👩 Isabella (Nữ - Anh, trẻ trung)" }
+        ],
+        boy: [
+          { id: "kid:af_nicole:3", name: "👦 Bé trai 1 (nhỏ tuổi, trong trẻo – Mỹ)" },
+          { id: "kid:am_puck:9", name: "👦 Bé trai 2 (lớn hơn, kiểu học sinh cuối cấp – Mỹ)" },
+          { id: "kid:am_eric:9", name: "👦 Bé trai 3 (hiếu động – Mỹ)" },
+          { id: "kid:bm_fable:8", name: "👦 Bé trai 4 (giọng Anh)" }
+        ],
+        girl: [
+          { id: "kid:af_bella:6", name: "👧 Bé gái 1 (vui tươi, trong trẻo – Mỹ)" },
+          { id: "kid:af_heart:6", name: "👧 Bé gái 2 (dịu dàng – Mỹ)" },
+          { id: "kid:af_nicole:6", name: "👧 Bé gái 3 (nhẹ nhàng – Mỹ)" },
+          { id: "kid:bf_emma:6", name: "👧 Bé gái 4 (giọng Anh)" }
         ]
       },
-      gemini_tts: { male: MALE_VOICES, female: FEMALE_VOICES }
+      gemini_tts: {
+        male: MALE_VOICES, female: FEMALE_VOICES,
+        boy: [
+          { id: "kid:Puck:8", name: "👦 Bé trai 1 (từ Puck)" },
+          { id: "kid:Fenrir:8", name: "👦 Bé trai 2 (từ Fenrir)" },
+          { id: "kid:Leda:3", name: "👦 Bé trai 3 (nhỏ tuổi, từ Leda)" }
+        ],
+        girl: [
+          { id: "kid:Leda:5", name: "👧 Bé gái 1 (từ Leda)" },
+          { id: "kid:Kore:5", name: "👧 Bé gái 2 (từ Kore)" },
+          { id: "kid:Aoede:5", name: "👧 Bé gái 3 (từ Aoede)" }
+        ]
+      }
     };
+
+    // Giọng trẻ em = giọng gốc + nâng tông và độ sáng giọng (dải tần cao hơn), giữ nguyên tốc độ đọc
+    function parseKidVoice(id) {
+      const m = /^kid:([A-Za-z_]+):(-?[\d.]+)$/.exec(String(id || ""));
+      return m ? { base: m[1], pitch: parseFloat(m[2]) } : null;
+    }
+
+    // Nhân vật là trẻ em/học sinh? (Boy, Girl, Student hoặc tên riêng như Nam, Mai, Lucy...)
+    const ADULT_WORDS = /\b(man|woman|men|women|mr|mrs|ms|miss|mister|madam|mother|father|mum|mom|dad|daddy|mummy|teacher|grandpa|grandma|grandfather|grandmother|granny|uncle|aunt|reporter|doctor|nurse|counsellor|counselor|waiter|waitress|shopkeeper|seller|assistant|guide|officer|policeman|farmer|driver|host|presenter|announcer|narrator|lady|gentleman|sir)\b/i;
+    function isChildSpeaker(name) {
+      const k = String(name || "").toLowerCase().replace(/[^a-z\s]/g, " ").trim();
+      if (!k || k === "narrator") return false;
+      if (ADULT_WORDS.test(k)) return false;
+      return true;
+    }
 
     function getEngine() {
       return document.getElementById("tts-provider")?.value || "kokoro";
@@ -1583,6 +1655,8 @@ Boy: I have four.`;
         const v = q.voices[eng];
         if (!v.male) v.male = (eng === "gemini_tts" && q.maleVoice) ? q.maleVoice : VOICE_LISTS[eng].male[0].id;
         if (!v.female) v.female = (eng === "gemini_tts" && q.femaleVoice) ? q.femaleVoice : VOICE_LISTS[eng].female[0].id;
+        if (!v.boy) v.boy = VOICE_LISTS[eng].boy[0].id;
+        if (!v.girl) v.girl = VOICE_LISTS[eng].girl[0].id;
       }
       return q.voices;
     }
@@ -1628,6 +1702,11 @@ Boy: I have four.`;
 
     // Bản đồ giọng tương đương khi Gemini lỗi -> chuyển sang giọng trên máy
     function geminiToKokoroVoice(voice) {
+      const kid = parseKidVoice(voice);
+      if (kid) {
+        const base = geminiToKokoroVoice(kid.base);
+        return base.startsWith("am_") || base.startsWith("bm_") ? "kid:am_puck:9" : "kid:af_heart:6";
+      }
       const male = new Set(MALE_VOICES.map(v => v.id));
       if (male.has(voice)) return voice === "Charon" || voice === "Orus" ? "bm_george" : "am_michael";
       return voice === "Aoede" ? "af_nicole" : "af_heart";
@@ -1648,7 +1727,7 @@ Boy: I have four.`;
             const mod = await import(m.lib);
             const fileProgress = {};
             tts = await mod.KokoroTTS.from_pretrained(m.model, {
-              dtype: "q8",
+              dtype: m.dtype || "q8",
               device: "wasm",
               progress_callback: (p) => {
                 if (p && p.status === "progress" && p.file) {
@@ -1718,7 +1797,7 @@ Boy: I have four.`;
         for (const p of kokoro.pending.values()) p.reject(new Error(ev.message || "Worker lỗi"));
         kokoro.pending.clear();
       };
-      await kokoroWorkerCall({ type: "load", lib: KOKORO_LIB_URL, model: KOKORO_MODEL_ID });
+      await kokoroWorkerCall({ type: "load", lib: KOKORO_LIB_URL, model: KOKORO_MODEL_ID, dtype: getKokoroDtype() });
       kokoro.mode = "worker";
     }
 
@@ -1726,7 +1805,7 @@ Boy: I have four.`;
       const mod = await import(KOKORO_LIB_URL);
       const fileProgress = {};
       kokoro.tts = await mod.KokoroTTS.from_pretrained(KOKORO_MODEL_ID, {
-        dtype: "q8",
+        dtype: getKokoroDtype(),
         device: "wasm",
         progress_callback: (p) => {
           if (p && p.status === "progress" && p.file) {
@@ -1772,6 +1851,44 @@ Boy: I have four.`;
       const btn = document.getElementById("btn-kokoro-load");
       if (btn) btn.disabled = true;
       try { await loadKokoro(); } catch (_) {} finally { if (btn) btn.disabled = false; }
+    }
+
+    function getKokoroDtype() {
+      try { return localStorage.getItem("kokoro_quality") === "fp32" ? "fp32" : "q8"; } catch (_) { return "q8"; }
+    }
+
+    function setKokoroQuality(val) {
+      try { localStorage.setItem("kokoro_quality", val === "fp32" ? "fp32" : "q8"); } catch (_) {}
+      // Đổi chất lượng -> nạp lại bộ giọng ở lần đọc tiếp theo
+      try { kokoro.worker && kokoro.worker.terminate(); } catch (_) {}
+      kokoro.worker = null; kokoro.tts = null; kokoro.mode = null; kokoro.loading = null;
+      kokoro.pending.clear(); kokoro.chain = Promise.resolve();
+      for (const k of [...ttsAudioCache.keys()]) if (k.startsWith("kokoro|")) ttsAudioCache.delete(k);
+      setKokoroStatus(val === "fp32" ? "Đã chọn chất lượng cao. Bấm tải trước bộ giọng (~330 MB)." : "Đã chọn chất lượng tiêu chuẩn.");
+    }
+
+    // Làm câu đọc nghe "thật" hơn: cân bằng âm lượng giữa các giọng (theo độ lớn trung bình),
+    // làm mượt đầu/cuối câu để không bị tiếng "bụp", lọc bớt tiếng xì ở tần số rất cao
+    function polishSpeech(buf) {
+      const sr = buf.sampleRate;
+      const src = buf.getChannelData(0);
+      const out = getAudioCtx().createBuffer(1, src.length, sr);
+      const d = out.getChannelData(0);
+      // Lọc thông thấp nhẹ (~9 kHz) giảm tiếng rè của giọng máy
+      const rc = 1 / (2 * Math.PI * 9000), dt = 1 / sr, alpha = dt / (rc + dt);
+      let prev = 0;
+      for (let i = 0; i < src.length; i++) { prev = prev + alpha * (src[i] - prev); d[i] = prev; }
+      // Cân bằng độ lớn (RMS phần có tiếng) về cùng một mức cho mọi giọng
+      let sum = 0, n = 0, peak = 0;
+      for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.02) { sum += d[i] * d[i]; n++; } }
+      if (n > 100 && peak > 1e-4) {
+        const rms = Math.sqrt(sum / n);
+        const gain = Math.min(0.92 / peak, 0.16 / rms);
+        for (let i = 0; i < d.length; i++) d[i] *= gain;
+      }
+      const f = Math.min(Math.floor(sr * 0.012), Math.floor(d.length / 4));
+      for (let i = 0; i < f; i++) { const g = i / f; d[i] *= g; d[d.length - 1 - i] *= g; }
+      return out;
     }
 
     // Kokoro chỉ đọc tối đa ~500 âm vị mỗi lần -> chia câu dài thành nhiều đoạn ngắn để KHÔNG bị cụt tiếng
@@ -1827,8 +1944,11 @@ Boy: I have four.`;
     }
 
     async function synthesizeWithKokoro(text, voice, rate = 1.0, pitch = 0) {
+      const kid = parseKidVoice(voice);
+      if (kid) { voice = kid.base; pitch = pitch + kid.pitch; }
       const validIds = new Set([...VOICE_LISTS.kokoro.male, ...VOICE_LISTS.kokoro.female].map(v => v.id));
       if (!validIds.has(voice)) voice = geminiToKokoroVoice(voice);
+      if (parseKidVoice(voice)) { const k2 = parseKidVoice(voice); voice = k2.base; pitch += k2.pitch; }
       const cacheKey = `kokoro|${voice}|${rate.toFixed(2)}|${pitch}|${text}`;
       if (ttsAudioCache.has(cacheKey)) return ttsAudioCache.get(cacheKey);
 
@@ -1854,7 +1974,7 @@ Boy: I have four.`;
         let off = 0;
         for (const p of parts) { ch.set(p, off); off += p.length; }
         if (pitch !== 0) buf = resampleBuffer(buf, pitchFactor);
-        return buf;
+        return polishSpeech(buf);
       });
       kokoro.chain = job.catch(() => {});
       const buf = await job;
@@ -2012,15 +2132,20 @@ Boy: I have four.`;
       const apiKey = document.getElementById("gemini-api-key")?.value.trim();
       if (!apiKey) throw new Error("Chưa nhập Gemini API Key");
 
+      const kid = parseKidVoice(voiceName);
+      if (kid) { voiceName = kid.base; pitch = pitch + Math.round(kid.pitch * 0.5); }
       const validVoices = new Set([...MALE_VOICES, ...FEMALE_VOICES].map(v => v.id));
       const chosenVoice = validVoices.has(voiceName) ? voiceName : "Kore";
       const model = (document.getElementById("gemini-model")?.value || "gemini-2.5-flash-preview-tts").trim();
 
-      const cacheKey = `gemini|${model}|${chosenVoice}|${rate.toFixed(2)}|${pitch}|${text}`;
+      const cacheKey = `gemini|${model}|${chosenVoice}|${kid ? "kid" : "adult"}|${rate.toFixed(2)}|${pitch}|${text}`;
       if (ttsAudioCache.has(cacheKey)) return ttsAudioCache.get(cacheKey);
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const promptText = `Read the following English text aloud, word for word, clearly and naturally, for a school listening test. Do not add or skip anything:\n\n${text}`;
+      const style = kid
+        ? "in the voice of a cheerful, natural 10-year-old child talking to a friend"
+        : "like a friendly native English speaker in a real, relaxed conversation, with natural rhythm and intonation";
+      const promptText = `Read the following English text aloud ${style}. Speak clearly for a school listening test. Read it word for word, do not add or skip anything:\n\n${text}`;
 
       let lastErr = null;
       const MAX_TRIES = 5;
@@ -2099,6 +2224,7 @@ Boy: I have four.`;
           buf = resampleBuffer(timeStretchBuffer(buf, 1 / pf), pf);
         }
         if (Math.abs(rate - 1.0) > 0.01) buf = timeStretchBuffer(buf, rate);
+        buf = polishSpeech(buf);
         ttsAudioCache.set(cacheKey, buf);
         return buf;
       }
@@ -2310,15 +2436,18 @@ Boy: I have four.`;
     // nhân vật cùng giới tiếp theo (vd. Girl và Woman) được tự gán giọng khác để dễ phân biệt
     function buildSpeakerVoiceMap(q, utterances) {
       const map = new Map();
-      const used = { male: [], female: [] };
-      const chosen = { male: resolveRoleVoice(q, "male"), female: resolveRoleVoice(q, "female") };
+      const used = { male: [], female: [], boy: [], girl: [] };
+      const v = ensureQuestionVoices(q)[getEngine()];
+      const chosen = { male: resolveRoleVoice(q, "male"), female: resolveRoleVoice(q, "female"), boy: v.boy, girl: v.girl };
+      const useKids = q.kidVoices !== false;
       for (const u of utterances) {
         if (u.isNumberLabel || u.speaker === "Narrator" || map.has(u.speaker)) continue;
-        const g = u.gender === "male" ? "male" : "female";
+        const male = u.gender === "male";
+        const g = useKids && isChildSpeaker(u.speaker) ? (male ? "boy" : "girl") : (male ? "male" : "female");
         const n = used[g].length;
         let voice = chosen[g];
         if (n > 0) {
-          const pool = getVoiceList(g).map(v => v.id).filter(id => id !== chosen.male && id !== chosen.female && !used[g].includes(id));
+          const pool = getVoiceList(g).map(x => x.id).filter(id => !Object.values(chosen).includes(id) && !used[g].includes(id));
           voice = pool[0] || chosen[g];
         }
         used[g].push(voice);
@@ -2389,9 +2518,12 @@ Boy: I have four.`;
       } else {
         for (const itemGroup of parsed.items) {
           const parts = [];
-          for (const u of itemGroup) {
+          for (let k = 0; k < itemGroup.length; k++) {
+            const u = itemGroup[k];
             parts.push(await synthesizeSpeechBuffer(u.text, voiceFor(u), q.rate, q.pitch));
-            parts.push(createSilenceBuffer(0.45));
+            const next = itemGroup[k + 1];
+            // Nghỉ tự nhiên: sau "Number 1" ngắn, đổi người nói dài hơn một chút
+            parts.push(createSilenceBuffer(u.isNumberLabel ? 0.6 : (next && next.speaker !== u.speaker ? 0.55 : 0.3)));
           }
           mainParts.push(concatAudioBuffers(parts));
         }
@@ -2551,7 +2683,7 @@ Boy: I have four.`;
           questions: questions.map(q => ({
             level: q.level, instruction: q.instruction, scriptText: q.scriptText,
             voices: q.voices, rate: q.rate, pitch: q.pitch,
-            audioMode: getReadMode(q), plainGender: q.plainGender, libGrade: q.libGrade, libUnit: q.libUnit
+            audioMode: getReadMode(q), plainGender: q.plainGender, kidVoices: q.kidVoices, libGrade: q.libGrade, libUnit: q.libUnit
           })),
           settings: Object.fromEntries(SETTING_IDS.map(id => [id, document.getElementById(id)?.value]))
         };
@@ -2575,6 +2707,7 @@ Boy: I have four.`;
           q.pitch = typeof s.pitch === "number" ? s.pitch : 0;
           if (["roles", "plain", "hybrid"].includes(s.audioMode)) q.audioMode = s.audioMode;
           if (s.plainGender) q.plainGender = s.plainGender;
+          if (typeof s.kidVoices === "boolean") q.kidVoices = s.kidVoices;
           if (s.libGrade) q.libGrade = s.libGrade;
           if (s.libUnit != null) q.libUnit = s.libUnit;
           return q;
@@ -3957,6 +4090,7 @@ Phong: That's a good choice. You're really creative in the kitchen.`, "roles"]
       const level = grade <= 5 ? "primary" : "secondary";
       q.level = level;
       q.rate = level === "primary" ? 0.9 : 1.0;
+      q.kidVoices = level === "primary";
       q.instruction = s[1];
       q.scriptText = s[2];
       q.audioMode = s[3] === "plain" ? "plain" : "roles";
@@ -3978,7 +4112,7 @@ Phong: That's a good choice. You're really creative in the kitchen.`, "roles"]
       questions.forEach((q, i) => {
         const s = list[(from + i) % list.length];
         const level = grade <= 5 ? "primary" : "secondary";
-        q.level = level; q.rate = level === "primary" ? 0.9 : 1.0;
+        q.level = level; q.rate = level === "primary" ? 0.9 : 1.0; q.kidVoices = level === "primary";
         q.instruction = s[1]; q.scriptText = s[2];
         q.audioMode = s[3] === "plain" ? "plain" : "roles";
         q.libGrade = grade; q.libUnit = (from + i) % list.length;
@@ -3990,6 +4124,43 @@ Phong: That's a good choice. You're really creative in the kitchen.`, "roles"]
     function onTestGradeChange(grade) {
       const sel = document.getElementById("lib-test-unit");
       if (sel) sel.innerHTML = libraryUnitOptions(grade, 0);
+    }
+
+    function roleLabel(q, u) {
+      if (u.speaker === "Narrator") return u.gender === "male" ? "👨 [Nam]" : "👩 [Nữ]";
+      const kid = q.kidVoices !== false && isChildSpeaker(u.speaker);
+      if (u.gender === "male") return kid ? "👦 [Bé trai]" : "👨 [Nam]";
+      return kid ? "👧 [Bé gái]" : "👩 [Nữ]";
+    }
+
+    function setKidVoices(idx, on) {
+      questions[idx].kidVoices = !!on;
+      renderAllQuestions();
+      const box = document.getElementById(`role-preview-${idx}`);
+      if (questions[idx].scriptText.trim()) analyzeRolesPreview(idx);
+    }
+
+    async function previewVoice(idx, group) {
+      unlockSpeechEngine();
+      isPlaybackCancelled = false;
+      const q = questions[idx];
+      const v = ensureQuestionVoices(q)[getEngine()];
+      const lines = {
+        boy: "Hi! My name is Nam. I'm ten years old. I like playing football with my friends.",
+        girl: "Hello! I'm Mai. I'm in class four A. My favourite subject is English.",
+        male: "Good morning, everyone. Today we are going to learn about our neighbourhood.",
+        female: "Hello. Where are you going this weekend? I'm going to visit my grandparents."
+      };
+      const voice = group === "male" || group === "female" ? resolveRoleVoice(q, group) : v[group];
+      try {
+        updateStatus("⏳ Đang tạo giọng nghe thử...", 40);
+        const buf = await synthesizeSpeechBuffer(lines[group], voice, q.rate, q.pitch);
+        updateStatus("🔊 Đang phát giọng nghe thử...", 80);
+        await playBufferAndWait(buf);
+        updateStatus("✅ Đã phát xong giọng nghe thử.", 100);
+      } catch (e) {
+        updateStatus(`❌ Lỗi giọng đọc: <b>${escapeHtml(e.message)}</b>`, 0);
+      }
     }
 
     function setPlainGender(idx, g) {
@@ -4033,6 +4204,7 @@ Phong: That's a good choice. You're really creative in the kitchen.`, "roles"]
     SETTING_IDS.forEach(id => document.getElementById(id)?.addEventListener("change", scheduleAutosave));
     initCounters();
     onTestGradeChange(3);
+    document.getElementById("kokoro-quality").value = getKokoroDtype();
   </script>
 </body>
 </html>
